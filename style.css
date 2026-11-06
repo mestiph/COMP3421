@@ -8,12 +8,13 @@ body{
     font-family: Inter, system-ui, sans-serif;
     margin: 0;
     padding: 20px;
-    background: url("https://cdn.wallpapersafari.com/71/91/p128Qf.jpg") center/cover no-repeat fixed;
+    background: url("https://images8.alphacoders.com/131/1313746.jpeg") center/cover no-repeat fixed;
     min-height: 100vh;
 }
 
 header h1{
     margin: 0 0 20px;
+    color: white;
 }
 
 .controls{
@@ -37,13 +38,10 @@ header h1{
 }
 
 .card{
+    background: white;
     border-radius: 16px;
     overflow: hidden;
-    /* testing liquid glass */
     border: 1px solid rgba 255, 255, 255, 0.3);
-    backdrop-filter: blur(29px) saturate(170%);
-    background: rgb(255 255 255 / 10%);
-    box-shadow: inset 1px 1px #fff8;
 }
 
 .card img{
