@@ -28,6 +28,5 @@ const recipes = [
         image: ""
         ingredients: ["Placeholder","Placeholder"],
         steps: ["Placeholder","Placeholder"]
-    },
-]
-]
+    }
+];
