@@ -1,8 +1,15 @@
+/* liquid glass test
+    backdrop-filter: blur(29px) saturate(170%);
+    background: rgb(255 255 255 / 10%);
+    box-shadow: inset 1px 1px #fff8;
+    filter: url(#glass);
+*/
 body{
     font-family: Inter, system-ui, sans-serif;
     margin: 0;
     padding: 20px;
-    background: #fff9f9
+    background: url("https://cdn.wallpapersafari.com/71/91/p128Qf.jpg") center/cover no-repeat fixed;
+    min-height: 100vh;
 }
 
 header h1{
@@ -30,17 +37,20 @@ header h1{
 }
 
 .card{
-    background: #fff9f9;
     border-radius: 16px;
     overflow: hidden;
-    border: 1 px solid #111;
+    /* testing liquid glass */
+    border: 1px solid rgba 255, 255, 255, 0.3);
+    backdrop-filter: blur(29px) saturate(170%);
+    background: rgb(255 255 255 / 10%);
+    box-shadow: inset 1px 1px #fff8;
 }
 
 .card img{
     width: 100%;
     height: 180px;
     object-fit: cover;
-    background: #111;
+    background: rgba(0, 0, 0, 0.1);
 }
 
 .card .info{
