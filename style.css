@@ -1,0 +1,53 @@
+body{
+    font-family: Inter, system-ui, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #fff9f9
+}
+
+header h1{
+    margin: 0 0 20px;
+}
+
+.controls{
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.controls input,
+.controls button{
+    padding: 8px 14px;
+}
+
+#shelf{
+    display: grid;
+    /* Make lines automatically arrange themselves in a grid that fits the screen
+    cards stay at least 260px wide */
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); 
+    gap: 16px;
+}
+
+.card{
+    background: #fff9f9;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1 px solid #111;
+}
+
+.card img{
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background: #111;
+}
+
+.card .info{
+    padding: 16px;
+}
+
+.card h2{
+    margin: 0 0 6px;
+    font-size: 1.2rem;
+}
