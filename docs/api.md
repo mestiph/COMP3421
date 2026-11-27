@@ -1,245 +1,104 @@
-# Hearth API
+# DishMark REST API
 
-Base URL：`http://localhost:3000/api`
+Base path: `/api`. JSON request and response bodies, except recipe create/update, which use
+`multipart/form-data` so a photo can be attached.
 
-请求与响应均为 JSON。错误统一返回：
+**Authentication:** a signed JWT in the `dishmark_session` cookie (httpOnly, SameSite=Lax, Secure in
+production), set by register/login.
+**Errors:** every error response has the same shape:
 
 ```json
-{ "error": "message" }
+{ "error": { "code": "VALIDATION_ERROR", "message": "Some fields need attention.", "fields": { "title": "Title is required." } } }
 ```
 
-需要登录的接口须带请求头：
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR`, `BAD_JSON` | Missing/invalid field, bad id, malformed JSON, bad photo |
+| 401 | `UNAUTHORIZED` | Not logged in, or wrong username/password |
+| 403 | `FORBIDDEN` | Logged in but not allowed (not the author, not an admin, cross-site request) |
+| 404 | `NOT_FOUND` | Record or route doesn't exist (also used for other users' collections) |
+| 409 | `CONFLICT` | Duplicate username/tag/collection name, or a forbidden self-action |
+| 413 | `TOO_LARGE` | JSON body over 50 KB |
+| 429 | `TOO_MANY_REQUESTS` | More than 30 login/register attempts in 15 minutes from one IP |
+| 500 | `SERVER_ERROR` | Unexpected error (details logged on the server, never sent to the client) |
 
-```
-Authorization: Bearer <token>
-```
-
-token 由注册 / 登录返回，有效期 7 天。
-
----
+Access: **Public** = anyone; **User** = logged in; **Owner** = the recipe's author or an admin; **Admin** = role `admin`.
 
 ## Auth
 
-### POST `/auth/register`
+| Method | Path | Access | Input | Success output |
+|---|---|---|---|---|
+| POST | `/auth/register` | Public | `{ username (3–30, A–Z 0–9 _), displayName (1–50), password (8–72, letter+digit) }` | 201 `{ user }` + session cookie |
+| POST | `/auth/login` | Public | `{ username, password }` | 200 `{ user }` + session cookie |
+| POST | `/auth/logout` | Public | — | 204, cookie cleared |
+| GET | `/auth/me` | Public | — | 200 `{ user }` or `{ user: null }` |
 
-请求体：
-
-```json
-{ "username": "naomi", "password": "secret123" }
-```
-
-- `username` 至少 3 字符，唯一
-- `password` 至少 6 字符
-
-`201`：
-
-```json
-{ "token": "eyJ...", "user": { "id": 3, "username": "naomi" } }
-```
-
-`400` 参数不合法；`409` 用户名已存在。
-
-### POST `/auth/login`
-
-请求体同上。`200` 返回结构同注册。`401` 用户名或密码错误。
-
-### GET `/auth/me` （需登录）
-
-`200`：
-
-```json
-{ "user": { "id": 3, "username": "naomi" } }
-```
-
----
+`user` = `{ id, username, displayName, role, createdAt }`
 
 ## Recipes
 
-### GET `/recipes`
+| Method | Path | Access | Input | Success output |
+|---|---|---|---|---|
+| GET | `/recipes` | Public (filters `favorites`/`mine` need User) | Query: `q` (≤100, matches title or ingredients), `sort` = `featured`\|`quickest`\|`az`\|`newest`, `tag` (id), `favorites=1`, `mine=1`, `page` (≥1), `limit` (1–48, default 12) | 200 `{ recipes: [card], total, page, limit, pages }` |
+| GET | `/recipes/:id` | Public | — | 200 `{ recipe: { ...card, sidenote, ingredients, instructions, canEdit, inCollections: [id] } }` |
+| POST | `/recipes` | User | multipart: `title` (2–100), `cookTime` (1–1440), `servings` (1–100), `ingredients` (≤5000), `instructions` (≤10000), `sidenote` (optional, ≤1000), `tagIds` ("1,3", ≤8), `image` (optional JPEG/PNG/WebP ≤ `MAX_UPLOAD_MB`) | 201 `{ recipe }` |
+| PUT | `/recipes/:id` | Owner | Same as POST, plus `removeImage=true` to clear the photo | 200 `{ recipe }` |
+| DELETE | `/recipes/:id` | Owner | — | 204 (cascades to details, tags, favorites, collection entries; photo files deleted) |
+| PATCH | `/recipes/:id/featured` | Admin | `{ isFeatured: boolean }` | 200 `{ recipe: card }` |
 
-Query 参数：
-
-| 名称 | 示例 | 说明 |
-| --- | --- | --- |
-| `q` | `egg` | 标题模糊匹配，不区分大小写 |
-| `ingredients` | `tomato,egg` | 逗号分隔，建议小写 |
-| `sort` | `featured` \| `quick` \| `az` | 默认 `featured` |
-
-排序定义：
-
-- `featured`：`is_featured` 为真的排前，其后按 id 升序
-- `quick`：按 `minutes` 升序，同值时按标题
-- `az`：按标题字母序
-
-食材匹配规则：关键词与食材名整词相同，或作为食材名中的一个词出现。`chicken` 可匹配 `chicken thigh`，`egg` 不匹配 `eggplant`。
-
-食材逻辑：先取"包含全部关键词"的结果；若为空，自动改为"包含任意关键词"。
-
-`200`：
-
-```json
-{
-  "recipes": [
-    {
-      "id": 1,
-      "title": "Tomato & Egg Stir-fry",
-      "blurb": "...",
-      "minutes": 15,
-      "serves": 2,
-      "image": "",
-      "is_favorited": false
-    }
-  ],
-  "match": "all",
-  "total": 8
-}
-```
-
-`match` 取值：
-
-| 值 | 含义 |
-| --- | --- |
-| `all` | 每个关键词都在每道返回的菜中 |
-| `partial` | "全部包含"无结果，当前结果为"包含任意关键词" |
-| `none` | 未使用食材筛选 |
-
-列表项只含上述 7 个字段，不含 `ingredients`、`steps`。
-
-`image` 为站点相对路径（如 `/uploads/xxx.png`），可能为空字符串。
-
-### GET `/recipes/:id`
-
-`200`：
-
-```json
-{
-  "id": 2,
-  "title": "Braised Pork Rice",
-  "blurb": "...",
-  "minutes": 90,
-  "serves": 4,
-  "image": "",
-  "is_favorited": false,
-  "is_featured": true,
-  "ingredients": ["pork belly", "shallot", "soy sauce"],
-  "steps": ["Blanch the pork belly.", "..."]
-}
-```
-
-`400` id 非法；`404` 不存在。
-
-### POST `/recipes` （需登录）
-
-```json
-{
-  "title": "Test Pancakes",
-  "blurb": "quick test",
-  "minutes": 12,
-  "serves": 2,
-  "image": "",
-  "ingredients": ["flour", "milk", "egg"],
-  "steps": ["Mix everything.", "Fry on medium heat."]
-}
-```
-
-- 仅 `title` 必填
-- `minutes` 默认 0，`serves` 默认 1
-- 食材统一转小写并去重
-
-`201` 返回完整详情，结构同 `GET /recipes/:id`。
-
-### DELETE `/recipes/:id` （需登录）
-
-`204` 无响应体。`403` 非本人创建；`404` 不存在。
-
----
-
-## Uploads
-
-### POST `/api/uploads` （需登录）
-
-`Content-Type: multipart/form-data`，文件字段名固定为 `image`。
-
-| 项 | 规则 |
-| --- | --- |
-| 允许类型 | `.jpg` `.jpeg` `.png` `.webp` `.gif`（按扩展名判断） |
-| 大小上限 | 5 MB |
-| 存储位置 | 服务器 `backend/uploads/` |
-
-`201`：
-
-```json
-{ "url": "/uploads/1795515586990-d82963f5ef0a.png" }
-```
-
-`url` 为站点相对路径，图片可直接 `GET` 该路径访问（返回 `image/png` 等，非 JSON）。
-
-`400` 未带文件 / 字段名不是 `image` / 类型不允许 / 超过 5 MB：
-
-```json
-{ "error": "Only jpg, png, webp, gif are allowed" }
-```
-
-`401` 未登录。
-
-用法：先调用本接口拿到 `url`，再把该 `url` 原样作为 `image` 字段传给 `POST /recipes`；也可在之后单独保存。
-
----
+`card` = `{ id, title, cookTimeMins, servings, imageUrl, thumbUrl, isFeatured, favoriteCount, isFavorite, tags: [{ id, name }], author: { id, displayName, username }, createdAt, updatedAt }`
 
 ## Favorites
 
-### POST `/recipes/:id/favorite` （需登录）
+| Method | Path | Access | Input | Success output |
+|---|---|---|---|---|
+| GET | `/favorites` | User | — | 200 `{ recipes: [card] }` (most recently saved first) |
+| PUT | `/favorites/:recipeId` | User | — | 200 `{ recipeId, isFavorite: true, favoriteCount }` (idempotent) |
+| DELETE | `/favorites/:recipeId` | User | — | 200 `{ recipeId, isFavorite: false, favoriteCount }` (idempotent) |
 
-`200`：
+## Collections (private to their owner)
 
-```json
-{ "is_favorited": true }
-```
+| Method | Path | Access | Input | Success output |
+|---|---|---|---|---|
+| GET | `/collections` | User | — | 200 `{ collections: [{ id, name, description, recipeCount, covers: [thumbUrl], createdAt, updatedAt }] }` |
+| POST | `/collections` | User | `{ name (1–60, unique per user), description (≤300) }` | 201 `{ collection }` |
+| GET | `/collections/:id` | User (own) | — | 200 `{ collection: { ..., recipes: [card] } }` |
+| PATCH | `/collections/:id` | User (own) | `{ name, description }` | 200 `{ collection }` |
+| DELETE | `/collections/:id` | User (own) | — | 204 (recipes are kept) |
+| PUT | `/collections/:id/recipes/:recipeId` | User (own) | — | 200 `{ collection }` (idempotent) |
+| DELETE | `/collections/:id/recipes/:recipeId` | User (own) | — | 200 `{ collection }` |
 
-重复调用不报错。`404` 菜谱不存在。
+## Tags
 
-### DELETE `/recipes/:id/favorite` （需登录）
+| Method | Path | Access | Input | Success output |
+|---|---|---|---|---|
+| GET | `/tags` | Public | — | 200 `{ tags: [{ id, name, recipeCount }] }` |
+| POST | `/tags` | Admin | `{ name (2–24, letters/numbers/space/-/'/&) }` | 201 `{ tag }` |
+| PATCH | `/tags/:id` | Admin | `{ name }` | 200 `{ tag }` |
+| DELETE | `/tags/:id` | Admin | — | 204 (removed from recipes) |
 
-`200`：
+## Account
 
-```json
-{ "is_favorited": false }
-```
+| Method | Path | Access | Input | Success output |
+|---|---|---|---|---|
+| GET | `/account` | User | — | 200 `{ user, stats: { recipes, favorites, collections, favoritesReceived } }` |
+| PATCH | `/account` | User | `{ displayName }` | 200 `{ user }` |
+| PUT | `/account/password` | User | `{ currentPassword, newPassword }` | 200 `{ ok: true }` |
+| DELETE | `/account` | User | `{ password }` | 204, cookie cleared (409 if you are the only admin) |
 
-### GET `/favorites` （需登录）
+## Admin
 
-```json
-{ "recipes": [ { "id": 2, "title": "Garlic Butter Chicken", "...": "..." } ], "total": 1 }
-```
+| Method | Path | Access | Input | Success output |
+|---|---|---|---|---|
+| GET | `/admin/stats` | Admin | — | 200 `{ stats: { users, recipes, withPhotos, featured, favorites, collections, tags } }` |
+| GET | `/admin/users` | Admin | — | 200 `{ users: [{ id, username, displayName, role, createdAt, recipeCount, favoriteCount }] }` |
+| PATCH | `/admin/users/:id` | Admin | `{ role: "user" \| "admin" }` | 200 `{ user: { id, role } }` (409 for yourself) |
+| DELETE | `/admin/users/:id` | Admin | — | 204 (cascades; 409 for yourself) |
 
-列表项字段同 `GET /recipes`，按收藏时间倒序。
+## Other
 
----
-
-## Misc
-
-### GET `/health`
-
-```json
-{ "ok": true }
-```
-
----
-
-## 状态码
-
-| 码 | 含义 |
-| --- | --- |
-| 200 / 201 / 204 | 成功 / 创建成功 / 删除成功 |
-| 400 | 参数不合法或 JSON 解析失败 |
-| 401 | 未登录或 token 失效 |
-| 403 | 无权限 |
-| 404 | 资源不存在 |
-| 409 | 用户名冲突 |
-| 500 | 服务端错误 |
-
----
-
-## 尚未提供的接口
-
-- 编辑菜谱（PATCH）
+| Method | Path | Access | Output |
+|---|---|---|---|
+| GET | `/health` | Public | 200 `{ ok: true }` (for hosting health checks) |
+| GET | `/uploads/<file>.webp` | Public | Optimised photo, cached for 30 days |
+| GET | any other non-file path | Public | `index.html` (client-side router renders the view) |
