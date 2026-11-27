@@ -10,7 +10,7 @@ const { listRecipes, getFull, getCard, SORTS } = require('../lib/recipeQueries')
 
 const router = express.Router();
 
-// GET /api/recipes?q=&sort=featured|quickest|az|newest&tag=&favorites=1&mine=1&page=&limit=
+// GET /api/recipes?q=&sort=featured|quickest|az|newest&tag=&favorites=1&mine=1&featured=1&page=&limit=
 router.get('/', (req, res) => {
   const query = validate(req.query, {
     q: [str({ required: false, max: 100 }), 'Search'],
@@ -18,6 +18,7 @@ router.get('/', (req, res) => {
     tag: [int({ required: false, min: 1 }), 'Tag'],
     favorites: [bool(), 'Favorites filter'],
     mine: [bool(), 'My recipes filter'],
+    featured: [bool(), 'Featured filter'],
     page: [int({ required: false, min: 1, max: 10000 }), 'Page'],
     limit: [int({ required: false, min: 1, max: 48 }), 'Limit'],
   });
@@ -30,6 +31,7 @@ router.get('/', (req, res) => {
     tagId: query.tag,
     favoritesOnly: query.favorites,
     mineOnly: query.mine,
+    featuredOnly: query.featured,
     sort: query.sort,
     page: query.page || 1,
     limit: query.limit || 12,

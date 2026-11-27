@@ -11,10 +11,21 @@ const CARD_COLUMNS = `
   EXISTS (SELECT 1 FROM favorites f WHERE f.recipe_id = r.recipe_id AND f.user_id = @uid) AS is_favorite,
   (SELECT json_group_array(json_object('id', t.tag_id, 'name', t.name))
      FROM recipe_tags rt JOIN tags t ON t.tag_id = rt.tag_id
-    WHERE rt.recipe_id = r.recipe_id) AS tags_json
+    WHERE rt.recipe_id = r.recipe_id) AS tags_json,
+  (SELECT substr(d.ingredients_text, 1, 240) FROM recipe_details d
+    WHERE d.recipe_id = r.recipe_id) AS ingredients_preview
 `;
 
 const FROM = 'FROM recipes r JOIN users u ON u.user_id = r.author_id';
+
+// "For the sauce:" headings and bullet marks are dropped; returns up to 3 lines.
+function previewLines(text) {
+  if (!text) return [];
+  return text.split('\n')
+    .map((l) => l.replace(/^\s*[-*•]\s*/, '').trim())
+    .filter((l) => l && !l.endsWith(':'))
+    .slice(0, 3);
+}
 
 function toCard(row) {
   const tags = JSON.parse(row.tags_json || '[]').sort((a, b) => a.name.localeCompare(b.name));
@@ -29,6 +40,8 @@ function toCard(row) {
     favoriteCount: row.favorite_count,
     isFavorite: !!row.is_favorite,
     tags,
+    // First few ingredient lines, for the card hover preview (full text stays on the detail page)
+    ingredientsPreview: previewLines(row.ingredients_preview),
     author: { id: row.author_id, displayName: row.author_name, username: row.author_username },
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -46,7 +59,7 @@ const SORTS = {
 // Escape LIKE wildcards so a search for "50%" matches literally.
 const likeTerm = (q) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
 
-function listRecipes({ uid = 0, q = '', tagId = null, favoritesOnly = false, mineOnly = false, sort = 'featured', page = 1, limit = 12 }) {
+function listRecipes({ uid = 0, q = '', tagId = null, favoritesOnly = false, mineOnly = false, featuredOnly = false, sort = 'featured', page = 1, limit = 12 }) {
   const db = getDb();
   const where = [];
   const params = { uid };
@@ -61,6 +74,7 @@ function listRecipes({ uid = 0, q = '', tagId = null, favoritesOnly = false, min
   }
   if (favoritesOnly) where.push('EXISTS (SELECT 1 FROM favorites f WHERE f.recipe_id = r.recipe_id AND f.user_id = @uid)');
   if (mineOnly) where.push('r.author_id = @uid');
+  if (featuredOnly) where.push('r.is_featured = 1');
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
   const total = db.prepare(`SELECT COUNT(*) AS n ${FROM} ${whereSql}`).get(params).n;

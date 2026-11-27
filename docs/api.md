@@ -39,14 +39,16 @@ Access: **Public** = anyone; **User** = logged in; **Owner** = the recipe's auth
 
 | Method | Path | Access | Input | Success output |
 |---|---|---|---|---|
-| GET | `/recipes` | Public (filters `favorites`/`mine` need User) | Query: `q` (≤100, matches title or ingredients), `sort` = `featured`\|`quickest`\|`az`\|`newest`, `tag` (id), `favorites=1`, `mine=1`, `page` (≥1), `limit` (1–48, default 12) | 200 `{ recipes: [card], total, page, limit, pages }` |
+| GET | `/recipes` | Public (filters `favorites`/`mine` need User) | Query: `q` (≤100, matches title or ingredients), `sort` = `featured`\|`quickest`\|`az`\|`newest`, `tag` (id), `favorites=1`, `mine=1`, `featured=1` (only featured, used by the home carousel), `page` (≥1), `limit` (1–48, default 12) | 200 `{ recipes: [card], total, page, limit, pages }` |
 | GET | `/recipes/:id` | Public | — | 200 `{ recipe: { ...card, sidenote, ingredients, instructions, canEdit, inCollections: [id] } }` |
 | POST | `/recipes` | User | multipart: `title` (2–100), `cookTime` (1–1440), `servings` (1–100), `ingredients` (≤5000), `instructions` (≤10000), `sidenote` (optional, ≤1000), `tagIds` ("1,3", ≤8), `image` (optional JPEG/PNG/WebP ≤ `MAX_UPLOAD_MB`) | 201 `{ recipe }` |
 | PUT | `/recipes/:id` | Owner | Same as POST, plus `removeImage=true` to clear the photo | 200 `{ recipe }` |
 | DELETE | `/recipes/:id` | Owner | — | 204 (cascades to details, tags, favorites, collection entries; photo files deleted) |
 | PATCH | `/recipes/:id/featured` | Admin | `{ isFeatured: boolean }` | 200 `{ recipe: card }` |
 
-`card` = `{ id, title, cookTimeMins, servings, imageUrl, thumbUrl, isFeatured, favoriteCount, isFavorite, tags: [{ id, name }], author: { id, displayName, username }, createdAt, updatedAt }`
+`card` = `{ id, title, cookTimeMins, servings, imageUrl, thumbUrl, isFeatured, favoriteCount, isFavorite, tags: [{ id, name }], ingredientsPreview: [up to 3 lines], author: { id, displayName, username }, createdAt, updatedAt }`
+
+`ingredientsPreview` holds the first three ingredient lines (group headings like "For the sauce:" skipped). It powers the card hover reveal; the full list is only returned by `GET /recipes/:id`.
 
 ## Favorites
 

@@ -224,3 +224,20 @@ test('only admins can feature recipes', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.recipe.isFeatured, true);
 });
+
+// ---------- Featured filter & card preview (home carousel / hover reveal) ----------
+test('featured=1 returns only featured recipes', async () => {
+  const res = await request(app).get('/api/recipes?featured=1');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.total, 4);
+  assert.ok(res.body.recipes.every((r) => r.isFeatured));
+});
+
+test('cards carry up to three ingredient lines without group headings', async () => {
+  const { body } = await request(app).get('/api/recipes?q=Chicken Curry');
+  const preview = body.recipes[0].ingredientsPreview;
+  assert.ok(Array.isArray(preview));
+  assert.ok(preview.length > 0 && preview.length <= 3);
+  assert.ok(preview.every((l) => !l.endsWith(':')), 'headings like "For the base:" are skipped');
+  assert.equal(preview[0], '1 onion, finely chopped');
+});
