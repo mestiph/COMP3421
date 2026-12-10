@@ -456,8 +456,20 @@ em { font-style: italic; }
 .seg input:focus-visible + .seg__text { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 .tag-filters { margin-bottom: .75rem; }
-.tag-filter { display: none; gap: .5rem; overflow-x: auto; padding: 3px 3px .6rem; scrollbar-width: thin; }
+.tag-filter { display: none; gap: .5rem; overflow-x: auto; padding: 3px 3px .6rem; }
 .tag-filter > .chip { flex: none; }
+@media (forced-colors: none) {
+  .tag-filter { scrollbar-width: thin; scrollbar-color: var(--navy-2) var(--sand); }
+  @supports selector(::-webkit-scrollbar) {
+    .tag-filter { scrollbar-width: auto; scrollbar-color: auto; }
+    .tag-filter::-webkit-scrollbar { height: 10px; }
+    .tag-filter::-webkit-scrollbar-track { background: var(--sand); border-radius: 999px; }
+    .tag-filter::-webkit-scrollbar-thumb {
+      background: var(--navy-2); border: 2px solid var(--sand); border-radius: 999px;
+    }
+    .tag-filter::-webkit-scrollbar-button { display: none; }
+  }
+}
 .tag-filter__mobile { position: relative; }
 .tag-filter__trigger {
   --btn-bg: var(--paper); --btn-fg: var(--navy); --btn-bd: var(--navy);
