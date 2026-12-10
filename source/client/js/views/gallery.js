@@ -209,7 +209,13 @@ export async function render({ main, query }) {
             ${segmented('layout', 'Layout', LAYOUTS, state.layout, { iconOnly: true })}
           </div>
         </div>
-        <div class="tag-filter" role="group" aria-label="Filter by tag" data-tags></div>
+        <div class="tag-filters" data-tag-filters hidden>
+          <div class="tag-filter" role="group" aria-label="Filter by tag" data-tags></div>
+          <div class="tag-filter__mobile">
+            <label for="tag-select">Filter by tag</label>
+            <select id="tag-select" name="tag"></select>
+          </div>
+        </div>
         <p class="result-line" aria-live="polite" data-result-line></p>
         <ul class="${state.layout === 'index' ? 'index-list' : 'card-grid'}" data-grid aria-busy="true">${loadingCards(6)}</ul>
         <div class="load-more" data-more></div>
@@ -217,7 +223,9 @@ export async function render({ main, query }) {
     </section>`);
 
   const grid = $('[data-grid]', main);
+  const tagFilters = $('[data-tag-filters]', main);
   const tagsEl = $('[data-tags]', main);
+  const tagSelect = $('#tag-select', main);
   const resultLine = $('[data-result-line]', main);
   const moreEl = $('[data-more]', main);
   const searchForm = $('[data-search]', main);
@@ -230,18 +238,32 @@ export async function render({ main, query }) {
 
   // ---- Tags ----
   let tags = [];
-  const drawTags = () => {
-    paint(tagsEl, html`
-      <button type="button" class="chip" data-tag="" aria-pressed="${!state.tag}">All tags</button>
-      ${tags.map((t) => html`<button type="button" class="chip" data-tag="${t.id}" aria-pressed="${state.tag === t.id}">
-        ${t.name}<span class="chip__count">${t.recipeCount}</span></button>`)}`);
+  const syncTagControls = () => {
+    const value = state.tag ? String(state.tag) : '';
+    tagSelect.value = value;
+    $$('[data-tag]', tagsEl).forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(chip.dataset.tag === value));
+    });
+  };
+  const setTag = (value) => {
+    state.tag = Number(value) || null;
+    syncTagControls();
+    load();
   };
   const tagsReady = tagStore.load().then((t) => {
     tags = t;
     if (state.tag && !tags.some((x) => x.id === state.tag)) state.tag = null;
-    drawTags();
+    paint(tagsEl, html`
+      <button type="button" class="chip" data-tag="">All tags</button>
+      ${tags.map((t) => html`<button type="button" class="chip" data-tag="${t.id}">
+        ${t.name}<span class="chip__count">${t.recipeCount}</span></button>`)}`);
+    paint(tagSelect, html`<option value="">All tags</option>
+      ${tags.map((t) => html`<option value="${t.id}">${t.name}</option>`)}`);
+    syncTagControls();
+    tagFilters.hidden = false;
     if (state.tag && state.total) resultLine.textContent = describe();
-  }).catch(() => { tagsEl.hidden = true; });
+  }).catch(() => { tagFilters.hidden = true; });
+  tagSelect.addEventListener('change', () => setTag(tagSelect.value));
 
   // ---- Results ----
   const hasFilters = () => !!(state.q || state.tag);
@@ -361,9 +383,7 @@ export async function render({ main, query }) {
     }
     const chip = e.target.closest('[data-tag]');
     if (chip) {
-      state.tag = Number(chip.dataset.tag) || null;
-      drawTags();
-      load();
+      setTag(chip.dataset.tag);
       return;
     }
     const more = e.target.closest('[data-load-more]');
@@ -375,7 +395,7 @@ export async function render({ main, query }) {
     }
     if (e.target.closest('[data-clear]')) {
       state.q = ''; state.tag = null; searchInput.value = '';
-      syncSearchIcon(); drawTags(); load(); searchInput.focus();
+      syncSearchIcon(); syncTagControls(); load(); searchInput.focus();
       return;
     }
     if (e.target.closest('[data-retry]')) { load(); return; }

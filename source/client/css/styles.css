@@ -455,7 +455,19 @@ em { font-style: italic; }
 .seg.has-pill input:checked + .seg__text { color: var(--cream); }
 .seg input:focus-visible + .seg__text { outline: 3px solid var(--focus); outline-offset: 1px; }
 
-.tag-filter { display: flex; gap: .5rem; overflow-x: auto; padding: 3px 3px .6rem; margin-bottom: .75rem; scrollbar-width: thin; }
+.tag-filters { margin-bottom: .75rem; }
+.tag-filter { display: none; gap: .5rem; overflow-x: auto; padding: 3px 3px .6rem; scrollbar-width: thin; }
+.tag-filter > .chip { flex: none; }
+.tag-filter__mobile { display: grid; gap: .35rem; }
+.tag-filter__mobile label { font-size: .875rem; font-weight: 650; }
+.tag-filter__mobile select {
+  width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 .75rem;
+  border: 1.5px solid var(--navy); border-radius: var(--radius-s); background: var(--paper);
+}
+@media (min-width: 40rem) {
+  .tag-filter { display: flex; }
+  .tag-filter__mobile { display: none; }
+}
 .result-line { min-height: 1.4em; margin-bottom: 1rem; color: var(--ink-2); font-family: var(--font-mono); font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; }
 .load-more { display: flex; justify-content: center; margin-top: 2.5rem; }
 
