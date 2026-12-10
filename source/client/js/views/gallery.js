@@ -210,7 +210,9 @@ export async function render({ main, query }) {
           </div>
         </div>
         <div class="tag-filters" data-tag-filters hidden>
-          <div class="tag-filter" role="group" aria-label="Filter by tag" data-tags data-native-cursor></div>
+          <div class="tag-filter" id="recipe-tags" role="group" aria-label="Filter by tag" data-tags></div>
+          <input class="tag-filter__scrollbar" type="range" min="0" step="any" value="0"
+            aria-label="Scroll recipe tags" aria-controls="recipe-tags" data-tag-scrollbar data-hide-cursor-on-hold hidden>
           <details class="tag-filter__mobile">
             <summary class="btn tag-filter__trigger">
               <span class="visually-hidden">Filter by tag. </span><span data-tag-label>All tags</span>
@@ -228,6 +230,7 @@ export async function render({ main, query }) {
   const grid = $('[data-grid]', main);
   const tagFilters = $('[data-tag-filters]', main);
   const tagsEl = $('[data-tags]', main);
+  const tagScrollbar = $('[data-tag-scrollbar]', main);
   const tagMenu = $('.tag-filter__mobile', main);
   const tagTrigger = $('summary', tagMenu);
   const tagLabel = $('[data-tag-label]', tagMenu);
@@ -244,6 +247,44 @@ export async function render({ main, query }) {
 
   // ---- Tags ----
   let tags = [];
+  let tagThumbWidth = 0;
+  let tagDrag = null;
+  const syncTagScrollbar = () => {
+    const width = tagsEl.clientWidth;
+    const max = tagsEl.scrollWidth - width;
+    tagScrollbar.hidden = max <= 0;
+    if (max <= 0) return;
+    tagScrollbar.max = max;
+    tagScrollbar.value = tagsEl.scrollLeft;
+    tagThumbWidth = Math.max(28, width * width / tagsEl.scrollWidth);
+    tagScrollbar.style.setProperty('--tag-scroll-thumb', `${tagThumbWidth}px`);
+  };
+  const tagResize = new ResizeObserver(syncTagScrollbar);
+  tagResize.observe(tagsEl);
+  cleanups.push(() => tagResize.disconnect());
+  tagScrollbar.addEventListener('input', () => { tagsEl.scrollLeft = tagScrollbar.valueAsNumber; });
+  tagsEl.addEventListener('scroll', () => { tagScrollbar.value = tagsEl.scrollLeft; }, { passive: true });
+  const moveTagThumb = (e) => {
+    if (e.pointerId !== tagDrag?.id) return;
+    tagsEl.scrollLeft = (e.clientX - tagDrag.left - tagDrag.grabOffset) * tagDrag.scrollPerPixel;
+  };
+  tagScrollbar.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const { left, width } = tagScrollbar.getBoundingClientRect();
+    const travel = width - tagThumbWidth;
+    if (travel <= 0) return;
+    const scrollPerPixel = Number(tagScrollbar.max) / travel;
+    const offset = e.clientX - left - tagsEl.scrollLeft / scrollPerPixel;
+    const grabOffset = offset >= 0 && offset <= tagThumbWidth ? offset : tagThumbWidth / 2;
+    e.preventDefault();
+    tagScrollbar.focus({ preventScroll: true });
+    tagScrollbar.setPointerCapture(e.pointerId);
+    tagDrag = { id: e.pointerId, left, grabOffset, scrollPerPixel };
+    moveTagThumb(e);
+  });
+  tagScrollbar.addEventListener('pointermove', moveTagThumb);
+  tagScrollbar.addEventListener('lostpointercapture', () => { tagDrag = null; });
+
   const syncTagControls = () => {
     const value = state.tag ? String(state.tag) : '';
     tagLabel.textContent = tags.find((tag) => tag.id === state.tag)?.name ?? 'All tags';
@@ -269,6 +310,7 @@ export async function render({ main, query }) {
     paint(mobileTags, tagButtons('dropdown__item'));
     syncTagControls();
     tagFilters.hidden = false;
+    syncTagScrollbar();
     if (state.tag && state.total) resultLine.textContent = describe();
   }).catch(() => { tagFilters.hidden = true; });
   const closeTagMenu = (e) => {

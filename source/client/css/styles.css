@@ -456,19 +456,27 @@ em { font-style: italic; }
 .seg input:focus-visible + .seg__text { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 .tag-filters { margin-bottom: .75rem; }
-.tag-filter { display: none; gap: .5rem; overflow-x: auto; padding: 3px 3px .6rem; }
+.tag-filter { display: none; gap: .5rem; overflow-x: auto; padding: 3px 3px .6rem; scrollbar-width: none; }
+.tag-filter::-webkit-scrollbar { display: none; }
 .tag-filter > .chip { flex: none; }
-@media (forced-colors: none) {
-  .tag-filter { scrollbar-width: thin; scrollbar-color: var(--navy-2) var(--sand); }
-  @supports selector(::-webkit-scrollbar) {
-    .tag-filter { scrollbar-width: auto; scrollbar-color: auto; }
-    .tag-filter::-webkit-scrollbar { height: 10px; }
-    .tag-filter::-webkit-scrollbar-track { background: var(--sand); border-radius: 999px; }
-    .tag-filter::-webkit-scrollbar-thumb {
-      background: var(--navy-2); border: 2px solid var(--sand); border-radius: 999px;
-    }
-    .tag-filter::-webkit-scrollbar-button { display: none; }
-  }
+.tag-filter__scrollbar {
+  appearance: none; display: none; width: 100%; height: 1rem; margin: 0; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--navy-2); cursor: grab;
+  --tag-scroll-thumb: 28px;
+}
+.tag-filter__scrollbar:active { cursor: grabbing; }
+.tag-filter__scrollbar::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: var(--sand); }
+.tag-filter__scrollbar::-webkit-slider-thumb {
+  appearance: none; width: var(--tag-scroll-thumb); height: 10px;
+  border: 2px solid var(--sand); border-radius: 999px; background: currentColor;
+}
+.tag-filter__scrollbar::-moz-range-track { height: 10px; border-radius: 999px; background: var(--sand); }
+.tag-filter__scrollbar::-moz-range-thumb {
+  box-sizing: border-box; width: var(--tag-scroll-thumb); height: 10px;
+  border: 2px solid var(--sand); border-radius: 999px; background: currentColor;
+}
+@media (forced-colors: active) {
+  .tag-filter__scrollbar { appearance: auto; }
 }
 .tag-filter__mobile { position: relative; }
 .tag-filter__trigger {
@@ -487,6 +495,7 @@ em { font-style: italic; }
 .tag-filter__menu .dropdown__item[aria-pressed="true"] { background: var(--navy); color: var(--cream); }
 @media (min-width: 40rem) {
   .tag-filter { display: flex; }
+  .tag-filter__scrollbar { display: block; }
   .tag-filter__mobile { display: none; }
 }
 .result-line { min-height: 1.4em; margin-bottom: 1rem; color: var(--ink-2); font-family: var(--font-mono); font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; }

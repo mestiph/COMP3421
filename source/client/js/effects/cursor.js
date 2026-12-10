@@ -1,7 +1,7 @@
 // Custom cursor: a red "multiplayer" arrow (like the design-tool cursors in the
 // reference) that leans into the direction you move, plus a name-tag label on
 // things you can act on ("Open", "Save", "Drag", "Upload").
-// Mouse/trackpad only. Text fields and native scroll controls use the system cursor.
+// Mouse/trackpad only; touch screens and text fields keep the system cursor.
 import { finePointer, reduceMotion, clamp, lerp } from '../motion.js';
 
 export function initCursor() {
@@ -35,6 +35,7 @@ export function initCursor() {
   let rot = 0;
   let raf = 0;
   let hidden = true;
+  let heldPointer = null;
 
   const setHidden = (h) => {
     if (h === hidden) return;
@@ -58,7 +59,6 @@ export function initCursor() {
 
   function updateState(t) {
     if (!t || !t.closest) return;
-    cur.classList.toggle('is-native', !!t.closest('[data-native-cursor]'));
     cur.classList.toggle('is-text', !!t.closest(TEXT));
     const tagged = t.closest('[data-cursor]');
     const text = tagged ? tagged.dataset.cursor : '';
@@ -69,18 +69,46 @@ export function initCursor() {
     if (cur.dataset.surface !== surface) cur.dataset.surface = surface;
   }
 
-  window.addEventListener('pointermove', (e) => {
+  function moveCursor(e) {
     if (e.pointerType !== 'mouse') { setHidden(true); return; }
     x = e.clientX;
     y = e.clientY;
     setHidden(false);
     updateState(e.target);
     if (!raf) raf = requestAnimationFrame(tick);
+  }
+
+  const endHold = (e) => {
+    if (e.pointerId !== heldPointer) return;
+    heldPointer = null;
+    moveCursor(e);
+    cur.classList.remove('is-held', 'is-down');
+  };
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerId === heldPointer && !(e.buttons & 1)) endHold(e);
+    else moveCursor(e);
   }, { passive: true });
   // Label text can change under a still pointer (e.g. "Save" -> "Saved").
   document.addEventListener('dm:cursor-refresh', () => updateState(document.elementFromPoint(x, y)));
-  document.addEventListener('pointerdown', () => cur.classList.add('is-down'));
+  document.addEventListener('pointerdown', (e) => {
+    cur.classList.add('is-down');
+    if (e.pointerType === 'mouse' && e.button === 0 && e.target.closest?.('[data-hide-cursor-on-hold]')) {
+      heldPointer = e.pointerId;
+      cur.classList.add('is-held');
+    }
+  });
   document.addEventListener('pointerup', () => cur.classList.remove('is-down'));
+  window.addEventListener('pointerup', endHold, true);
+  window.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== heldPointer) return;
+    setHidden(true);
+    heldPointer = null;
+    cur.classList.remove('is-held', 'is-down');
+  }, true);
   document.documentElement.addEventListener('pointerleave', () => setHidden(true));
-  window.addEventListener('blur', () => setHidden(true));
+  window.addEventListener('blur', () => {
+    setHidden(true);
+    heldPointer = null;
+    cur.classList.remove('is-held', 'is-down');
+  });
 }

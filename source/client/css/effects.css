@@ -11,9 +11,7 @@
   position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0;
   background: transparent; overflow: visible; pointer-events: none; z-index: 2147483000;
 }
-html.has-cursor, html.has-cursor * { cursor: var(--dm-cursor, none) !important; }
-[data-native-cursor] { --dm-cursor: auto; }
-[data-native-cursor] button { --dm-cursor: pointer; }
+html.has-cursor, html.has-cursor * { cursor: none !important; }
 html.has-cursor :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
 html.has-cursor select { cursor: default !important; }
 html.has-cursor.vt-active, html.has-cursor.vt-active * { cursor: auto !important; }
@@ -32,8 +30,7 @@ html.has-cursor.vt-active, html.has-cursor.vt-active * { cursor: auto !important
 .cursor.has-label .cursor__label { transform: scale(1); }
 .cursor[data-surface="red"] .cursor__label { background: var(--navy); }
 .cursor.is-hidden, .cursor.is-text, html.vt-active .cursor { opacity: 0; }
-/* Scrollbar drags can capture the mouse before it reaches page event listeners. */
-.cursor.is-native, html:has([data-native-cursor]:hover) .cursor { visibility: hidden; }
+.cursor.is-held { visibility: hidden; }
 
 /* ------------------------------------------------------- Sauce trail */
 /* Lives inside the "Why DishMark" statement, behind its text (see effects/trail.js) */
