@@ -280,10 +280,22 @@ export async function render({ main, query }) {
     tagScrollbar.focus({ preventScroll: true });
     tagScrollbar.setPointerCapture(e.pointerId);
     tagDrag = { id: e.pointerId, left, grabOffset, scrollPerPixel };
+    tagScrollbar.classList.add('is-dragging');
     moveTagThumb(e);
   });
   tagScrollbar.addEventListener('pointermove', moveTagThumb);
-  tagScrollbar.addEventListener('lostpointercapture', () => { tagDrag = null; });
+  const finishTagDrag = (e) => {
+    if (e.pointerId !== tagDrag?.id) return;
+    tagDrag = null;
+    tagScrollbar.classList.remove('is-dragging');
+  };
+  window.addEventListener('pointerup', finishTagDrag, true);
+  window.addEventListener('pointercancel', finishTagDrag, true);
+  tagScrollbar.addEventListener('lostpointercapture', finishTagDrag);
+  cleanups.push(() => {
+    window.removeEventListener('pointerup', finishTagDrag, true);
+    window.removeEventListener('pointercancel', finishTagDrag, true);
+  });
 
   const syncTagControls = () => {
     const value = state.tag ? String(state.tag) : '';
