@@ -52,7 +52,7 @@ const skeleton = () => html`<div class="wrap page" aria-busy="true">
 </div>`;
 
 export async function render({ main, params, navigate }) {
-  const skelTimer = setTimeout(() => paint(main, skeleton()), 180);
+  const skelTimer = setTimeout(() => paint(main, skeleton()), 100);
   let recipe;
   try {
     ({ recipe } = await api.recipe(params.id));

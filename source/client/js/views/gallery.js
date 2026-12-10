@@ -301,9 +301,8 @@ export async function render({ main, query }) {
         flip(grid, () => grid.insertAdjacentHTML('beforeend', html`${data.recipes.map((r, i) => itemMarkup(r, start + i))}`.toString()));
       } else {
         order = data.recipes.map((r) => r.id);
-        // During a page transition the page dissolves in already (and a photo may
-        // be morphing into one of these cards), so skip the card entrance.
-        if (document.documentElement.classList.contains('vt-active')) drawAll();
+        // Show the first set immediately so cards are ready when the page arrives.
+        if (id === 1) drawAll();
         else flip(grid, drawAll);
       }
       resultLine.textContent = data.total ? describe() : '';

@@ -4,7 +4,7 @@ import { $, html, render as paint, btnIcon, showFieldErrors, clearFieldErrors, c
 import { api } from '../api.js';
 import { session } from '../state.js';
 import { initAccordions } from '../components/accordion.js';
-import { succeed, splitWords } from '../motion.js';
+import { splitWords } from '../motion.js';
 
 // After logging in, only go back to a page on this site (never "//other.site" or "/\other.site").
 const safeNext = (next) => (typeof next === 'string' && /^\/(?![\/\\])[^\\\s]*$/.test(next) ? next : '/');
@@ -74,7 +74,6 @@ export function renderLogin({ main, query, navigate }) {
     setBusy(btn, true);
     try {
       const { user } = await api.login({ username, password });
-      await succeed(btn, 'Welcome', { hold: 550, restore: false });
       session.set(user, { quiet: true });   // the header updates with the next page
       toast(`Welcome back, ${user.displayName}.`);
       navigate(next, { replace: true });
@@ -126,7 +125,6 @@ export function renderRegister({ main, query, navigate }) {
     setBusy(btn, true);
     try {
       const { user } = await api.register(body);
-      await succeed(btn, 'Welcome', { hold: 550, restore: false });
       session.set(user, { quiet: true });   // the header updates with the next page
       toast(`Welcome to DishMark, ${user.displayName}.`);
       navigate(next, { replace: true });

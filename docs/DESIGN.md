@@ -19,7 +19,7 @@ into something with a job in the app rather than copied as decoration.
 | Service panels: huge "01 / 02 / 03" with an object overlapping the number | **Featured carousel** panels (red / navy / cream) with a huge number and the recipe photo over it; recipe pages show the cook time the same way | Home, recipe page |
 | Design-tool moment: selection box, collaborator cursors, comments | Home statement "Most recipes get scrolled past. Yours get *cooked.*" with a hover selection box and "Alice"/"Bob" cursors; the cook's note is shown as a comment bubble | Home, recipe page |
 | Pill buttons with an arrow in a circle | Pill buttons whose arrow slides out and back in on hover | `.btn` + `btnIcon()` |
-| Checker/pixel wipes between states | **Page transitions** in three kinds, picked by what you did: a red **liquid** wave from the top right to the bottom left (reversed on Back), an **ink** circle that grows from the button you pressed, and the **photo** flight when a recipe opens or closes. (An earlier "frosted dither" was replaced: one blur-and-dissolve for every page felt monotonous) | `js/transitions.js`, `css/effects.css` |
+| Checker/pixel wipes between states | A short fade brings in the new page. Opening or returning from a recipe also moves the recipe photo between its two positions when both are available. | `js/router.js`, `css/effects.css` |
 | Work list with an image that follows the cursor | **List layout** of recipes: hovering a row fills it red and floats the recipe photo beside the pointer | Home, Grid/List switch |
 
 ## 2. The interaction checklist
@@ -39,7 +39,7 @@ Every effect has one job. Mouse-only effects are switched off on touch screens, 
 | 8 | Hover reveal | Cards slide up "You'll need" with the first ingredients; the home statement shows a selection box | Home |
 | 9 | Tooltip | Icon-only buttons explain themselves (mouse after a short pause, keyboard immediately) | Ribbon, recipe actions, carousel arrows |
 | 10 | Cursor spotlight | A soft glare and a red edge light follow the pointer across cards | Home grid, collections |
-| 11 | Shared element transition | The photo flies from the card into the recipe page header and back into the same card, keeping its rounded corners and shadow both ways; on the way back the large sharp picture stays until it has nearly landed (Back returns you to where you were) | Open any recipe, then Back or "All recipes" |
+| 11 | Shared element transition | The photo moves from the card into the recipe header and back into the same card. Its corners change shape during the move, and the outgoing image stays visible until the incoming image has nearly landed. | Open any recipe, then Back or "All recipes" |
 | 12 | Carousel | Featured panels: arrows, dots, swipe on phones, ←/→/Home/End on the focused track. Dragging with the mouse follows the pointer; a drag of a tenth of a panel or a quick flick moves on, and every change glides into place (a throw carries on at its own speed). Pulling past either end gives a little. The counter rolls to the new number | Home |
 | 13 | Tabs | Account (Profile / Security) and Admin (Tags / Users) with a sliding indicator; ←/→/Home/End. The strip scrolls sideways on narrow screens without showing a scrollbar (the indicator's springy overshoot used to flash one) | Account, Admin |
 | 14 | Icon morphing | Menu ≡ → ✕, search 🔍 → ✕ (clear), eye → eye-slash, save ribbon → filled + tick, + → −, step number → tick | Header (phone), search, password fields, recipe page |
@@ -52,7 +52,7 @@ Every effect has one job. Mouse-only effects are switched off on touch screens, 
 | 21 | Skeleton | Shimmering placeholders for cards, featured panel, recipe page, account, admin | Slow connection |
 | 22 | Modal | Scales in with a blurred backdrop; on phones it's a bottom sheet you can drag down; exit animation | Add to collection, confirms |
 | 23 | Error feedback | The form shakes, fields get a red pulse and an inline message, the first invalid field gets focus | Submit an empty form |
-| 24 | Page transition | Three kinds, chosen per navigation (View Transitions API, about 0.7 s): **liquid** (a red wave crosses from the top right to the bottom left with the new page behind it; Back runs it the other way), **ink** (after pressing a button such as New recipe, Log in or Save, the new page grows in a circle from that button behind a red rim) and **photo** (opening or closing a recipe: the old page drops away, the photo flies, the new page rises in). The header stays put. Simple fade in other browsers | Any navigation |
+| 24 | Page transition | A 180 ms CSS fade. When the browser supports View Transitions, a shared recipe photo moves in 280 ms. The header stays fixed. | Any navigation |
 
 ## 3. Rules that keep it usable
 
@@ -90,4 +90,3 @@ Every effect has one job. Mouse-only effects are switched off on touch screens, 
 | `client/js/effects/pointer.js` | Ripple, magnetic, tilt + spotlight, checker reveal, look-at rotation (one pointer loop) |
 | `client/js/components/*.js` | Tooltip, tabs, segmented pill, accordion, carousel, header (dropdown + drawer), cards |
 | `client/js/router.js` | Runs each page change inside a view transition, names the flying photo, scroll memory (Back returns to the item you opened), `data-back` links |
-| `client/js/transitions.js` | Picks the transition (photo / ink / liquid), remembers the last button pressed, and builds the wave and ink shapes for the window size |

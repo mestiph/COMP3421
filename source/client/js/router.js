@@ -3,10 +3,8 @@
 //   render(ctx) -> optional cleanup function
 // where ctx = { main, params, query, navigate, isStale }.
 //
-// Page transitions use the View Transitions API where the browser supports it.
-// transitions.js picks one of three for each navigation (photo / ink / liquid)
-// and plays it. Browsers without the API get a short fade-up of the new view,
-// and users who prefer reduced motion get an instant swap.
+// Pages fade in quickly. When both ends of a shared recipe photo are available,
+// the View Transitions API moves it between them. Reduced motion swaps instantly.
 //
 // Scroll memory: each history entry stores { prev, scrollY, anchor, pages } in
 // history.state. "anchor" is the card/row you clicked ([data-anchor]) and where it
@@ -16,7 +14,6 @@
 import { session } from './state.js';
 import { $, render, html } from './dom.js';
 import { reduceMotion, wait } from './motion.js';
-import { chooseTransition, playTransition, endTransition, takePress, TRANSITION_CLASSES } from './transitions.js';
 
 const routes = [];
 let cleanup = null;
@@ -98,51 +95,52 @@ function clearShared() {
     delete el.dataset.vtNamed;
   });
 }
-// What the flying photo needs to know about each end: its corners and shadow
-// (so they carry through the flight) and its size.
-function measure(el) {
-  const r = el.getBoundingClientRect();
-  const cs = getComputedStyle(el);
-  return { radius: cs.borderRadius || '0px', shadow: cs.boxShadow || 'none', area: r.width * r.height };
+function resetTransition(root) {
+  clearShared();
+  root.classList.remove('vt-active', 'vt-back', 'vt-photo-lost');
+  root.style.removeProperty('--vt-photo-from-radius');
+  root.style.removeProperty('--vt-photo-to-radius');
 }
 
-let transitionSeq = 0;
-async function transition(run, { fromPath, toPath, initial, pop }) {
-  if (initial || !document.startViewTransition || reduceMotion()) { await run(); return; }
+let activeTransition = null;
+async function transition(run, { fromPath, toPath, initial, pop, isStale }) {
   const root = document.documentElement;
-  const seq = ++transitionSeq;
+  if (activeTransition) {
+    activeTransition.skipTransition();
+    activeTransition = null;
+    resetTransition(root);
+  }
+  if (initial || reduceMotion()) return run();
+  if (!document.startViewTransition) return run({ enter: true });
   // The photo can fly when a recipe is opened, or when you go back from one to
   // the page you came from (Back, or "All recipes").
   const opening = toPath.match(RECIPE_PATH)?.[1];
   const closing = !opening && (pop || lastClicked?.hasAttribute?.('data-back')) ? fromPath.match(RECIPE_PATH)?.[1] : null;
   const id = opening || closing;
-  clearShared();
-  root.classList.remove('vt-photo-lost', ...TRANSITION_CLASSES);
   const fromEl = id ? nameShared(id, lastClicked) : null;
-  const plan = chooseTransition({ photo: !!fromEl, pop, link: lastClicked, press: takePress() });
-  if (fromEl) plan.from = measure(fromEl);
-  root.classList.add('vt-active', `vt-${plan.kind}`);
+  if (!fromEl) return run({ enter: true });
+  root.style.setProperty('--vt-photo-from-radius', getComputedStyle(fromEl).borderRadius);
+  root.classList.add('vt-active');
+  root.classList.toggle('vt-back', pop);
 
   let rendered;
   const vt = document.startViewTransition(async () => {
+    if (isStale()) return;
     rendered = run();
-    // Wait for the new view, but never freeze the screen for long on a slow network.
-    await Promise.race([rendered, wait(450)]);
-    if (fromEl) {
-      const toEl = nameShared(id, null);
-      plan.to = toEl ? measure(toEl) : null;
-      // Nowhere to land (the card is off screen): the photo fades with the page.
-      if (!toEl) root.classList.add('vt-photo-lost');
-    }
+    // Only a shared photo needs time to find its landing spot.
+    await Promise.race([rendered, wait(120)]);
+    if (isStale()) return;
+    const toEl = nameShared(id, null);
+    if (toEl) root.style.setProperty('--vt-photo-to-radius', getComputedStyle(toEl).borderRadius);
+    else root.classList.add('vt-photo-lost');
   });
-  vt.ready.then(() => playTransition(plan), () => {});
+  activeTransition = vt;
+  vt.ready.catch(() => {});
   vt.updateCallbackDone.catch(() => {});
   await vt.finished.catch(() => {});
-  endTransition();
-  // A newer navigation may have cut this one short: leave its setup alone.
-  if (seq === transitionSeq) {
-    clearShared();
-    root.classList.remove('vt-active', 'vt-photo-lost', ...TRANSITION_CLASSES);
+  if (activeTransition === vt) {
+    activeTransition = null;
+    resetTransition(root);
   }
   await rendered;
 }
@@ -208,10 +206,11 @@ async function resolve({ initial = false, pop = false } = {}) {
   currentPath = path;
   currentUrl = path + location.search;
 
-  const run = async () => {
+  const run = async ({ enter = false } = {}) => {
     if (cleanup) { try { cleanup(); } catch { /* ignore */ } cleanup = null; }
     afterNavigate.forEach((fn) => fn(path));
     document.title = match.title ? `${match.title} · DishMark` : 'DishMark';
+    if (enter) main.classList.add('view--enter');
     host.replaceChildren(main);
     if (!initial) window.scrollTo(0, 0);
     try {
@@ -241,11 +240,12 @@ async function resolve({ initial = false, pop = false } = {}) {
     }
   };
 
-  await transition(run, { fromPath, toPath: path, initial, pop });
+  await transition(run, { fromPath, toPath: path, initial, pop, isStale: () => token !== navToken });
+  if (token !== navToken) return;
   lastClicked = null;
   // The pointer may now be over different content: refresh the cursor's label.
   document.dispatchEvent(new CustomEvent('dm:cursor-refresh'));
-  if (token !== navToken || initial) return;
+  if (initial) return;
   // Move focus to what the user came back to, or to the new page's heading.
   (focusTarget || $('.page-title', main) || host).focus({ preventScroll: true });
 }

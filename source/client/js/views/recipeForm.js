@@ -5,7 +5,7 @@ import { $, html, render as paint, icons, btnIcon, pad2, toast, showFieldErrors,
 import { api } from '../api.js';
 import { tagStore } from '../state.js';
 import { initAccordions } from '../components/accordion.js';
-import { succeed, splitWords, reduceMotion, EASE } from '../motion.js';
+import { splitWords, reduceMotion, EASE } from '../motion.js';
 import { notFoundView } from './notFound.js';
 
 const MAX_MB = 8;
@@ -236,7 +236,6 @@ export async function render({ main, params, navigate }) {
     try {
       const { recipe: saved } = editing ? await api.updateRecipe(r.id, fd) : await api.createRecipe(fd);
       dirty = false;
-      await succeed(btn, editing ? 'Saved' : 'Added', { restore: false });
       toast(editing ? 'Changes saved.' : 'Recipe added.');
       navigate(`/recipes/${saved.id}`);
     } catch (err) {
