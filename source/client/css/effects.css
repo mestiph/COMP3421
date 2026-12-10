@@ -229,8 +229,8 @@ a.stat:hover { transform: translateY(-5px); }
 .seg__pill { transition: transform .5s var(--ease-back), width .45s var(--ease), height .3s, opacity .2s; }
 .tabs__indicator { transition: transform .55s var(--ease-back), width .45s var(--ease); }
 
-/* ------------------------------------------------------- Dropdown */
-.dropdown__menu { transform-origin: top right; opacity: 0; transform: translateY(-8px) scale(.95); transition: opacity .18s ease, transform .35s var(--ease-back); }
+/* ------------------------------------------------------- Account dropdown */
+.dropdown > .dropdown__menu { transform-origin: top right; opacity: 0; transform: translateY(-8px) scale(.95); transition: opacity .18s ease, transform .35s var(--ease-back); }
 .dropdown__menu.is-open { opacity: 1; transform: none; }
 .dropdown__menu.is-open .dropdown__list li { animation: item-in .45s var(--ease) both; }
 .dropdown__menu.is-open .dropdown__list li:nth-child(2) { animation-delay: .04s; }

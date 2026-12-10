@@ -211,10 +211,13 @@ export async function render({ main, query }) {
         </div>
         <div class="tag-filters" data-tag-filters hidden>
           <div class="tag-filter" role="group" aria-label="Filter by tag" data-tags></div>
-          <div class="tag-filter__mobile">
-            <label for="tag-select">Filter by tag</label>
-            <select id="tag-select" name="tag"></select>
-          </div>
+          <details class="tag-filter__mobile">
+            <summary class="btn tag-filter__trigger">
+              <span class="visually-hidden">Filter by tag. </span><span data-tag-label>All tags</span>
+              ${btnIcon('chevronDown')}
+            </summary>
+            <div class="dropdown__menu tag-filter__menu" role="group" aria-label="Recipe tags" data-mobile-tags></div>
+          </details>
         </div>
         <p class="result-line" aria-live="polite" data-result-line></p>
         <ul class="${state.layout === 'index' ? 'index-list' : 'card-grid'}" data-grid aria-busy="true">${loadingCards(6)}</ul>
@@ -225,7 +228,10 @@ export async function render({ main, query }) {
   const grid = $('[data-grid]', main);
   const tagFilters = $('[data-tag-filters]', main);
   const tagsEl = $('[data-tags]', main);
-  const tagSelect = $('#tag-select', main);
+  const tagMenu = $('.tag-filter__mobile', main);
+  const tagTrigger = $('summary', tagMenu);
+  const tagLabel = $('[data-tag-label]', tagMenu);
+  const mobileTags = $('[data-mobile-tags]', tagMenu);
   const resultLine = $('[data-result-line]', main);
   const moreEl = $('[data-more]', main);
   const searchForm = $('[data-search]', main);
@@ -240,8 +246,8 @@ export async function render({ main, query }) {
   let tags = [];
   const syncTagControls = () => {
     const value = state.tag ? String(state.tag) : '';
-    tagSelect.value = value;
-    $$('[data-tag]', tagsEl).forEach((chip) => {
+    tagLabel.textContent = tags.find((tag) => tag.id === state.tag)?.name ?? 'All tags';
+    $$('[data-tag]', tagFilters).forEach((chip) => {
       chip.setAttribute('aria-pressed', String(chip.dataset.tag === value));
     });
   };
@@ -253,17 +259,38 @@ export async function render({ main, query }) {
   const tagsReady = tagStore.load().then((t) => {
     tags = t;
     if (state.tag && !tags.some((x) => x.id === state.tag)) state.tag = null;
-    paint(tagsEl, html`
-      <button type="button" class="chip" data-tag="">All tags</button>
-      ${tags.map((t) => html`<button type="button" class="chip" data-tag="${t.id}">
-        ${t.name}<span class="chip__count">${t.recipeCount}</span></button>`)}`);
-    paint(tagSelect, html`<option value="">All tags</option>
-      ${tags.map((t) => html`<option value="${t.id}">${t.name}</option>`)}`);
+    const options = [{ id: '', name: 'All tags' }, ...tags];
+    const tagButtons = (className) => options.map(({ id, name, recipeCount }) => html`
+      <button type="button" class="${className}" data-tag="${id}">
+        <span>${name}</span>
+        ${id === '' ? '' : html`<span class="chip__count">${recipeCount}</span>`}
+      </button>`);
+    paint(tagsEl, tagButtons('chip'));
+    paint(mobileTags, tagButtons('dropdown__item'));
     syncTagControls();
     tagFilters.hidden = false;
     if (state.tag && state.total) resultLine.textContent = describe();
   }).catch(() => { tagFilters.hidden = true; });
-  tagSelect.addEventListener('change', () => setTag(tagSelect.value));
+  const closeTagMenu = (e) => {
+    if (tagMenu.open && !tagMenu.contains(e.target)) tagMenu.open = false;
+  };
+  document.addEventListener('pointerdown', closeTagMenu);
+  cleanups.push(() => document.removeEventListener('pointerdown', closeTagMenu));
+  tagMenu.addEventListener('toggle', () => {
+    if (!tagMenu.open) return;
+    const selected = $('[aria-pressed="true"]', mobileTags);
+    if (selected) mobileTags.scrollTop = Math.max(0, selected.offsetTop + selected.offsetHeight - mobileTags.clientHeight);
+  });
+  tagMenu.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !tagMenu.contains(e.relatedTarget)) tagMenu.open = false;
+  });
+  tagMenu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && tagMenu.open) {
+      e.preventDefault();
+      tagMenu.open = false;
+      tagTrigger.focus({ preventScroll: true });
+    }
+  });
 
   // ---- Results ----
   const hasFilters = () => !!(state.q || state.tag);
@@ -384,6 +411,10 @@ export async function render({ main, query }) {
     const chip = e.target.closest('[data-tag]');
     if (chip) {
       setTag(chip.dataset.tag);
+      if (mobileTags.contains(chip)) {
+        tagMenu.open = false;
+        tagTrigger.focus({ preventScroll: true });
+      }
       return;
     }
     const more = e.target.closest('[data-load-more]');
