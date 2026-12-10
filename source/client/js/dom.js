@@ -104,13 +104,6 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many
 export const pad2 = (n) => String(n).padStart(2, '0');
 export const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
 
-// Placeholder art for recipes without a photo: initials on one of six tints.
-export function placeholder(recipe) {
-  const words = recipe.title.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean);
-  const letters = (words[0]?.[0] || '?') + (words[1]?.[0] || '');
-  return html`<div class="placeholder ph-${recipe.id % 6}" aria-hidden="true"><span>${letters}</span></div>`;
-}
-
 // ---- Toasts --------------------------------------------------------------
 // Drawn with pathLength="1" so each can be traced in as the toast arrives.
 const TOAST_ICONS = {

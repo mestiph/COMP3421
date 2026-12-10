@@ -151,7 +151,7 @@ function ensureDrawer() {
 
 function drawDrawer(u, s) {
   const items = [
-    { href: '/', label: 'Recipes' },
+    { href: u ? '/' : '/#recipes', label: 'Recipes' },
     u && { href: '/collections', label: 'Collections' },
     u && { href: '/recipes/new', label: 'New recipe' },
     u && u.role === 'admin' && { href: '/admin', label: 'Admin' },
@@ -168,7 +168,7 @@ function drawDrawer(u, s) {
     </div>
     <nav aria-label="Main">
       <ol class="drawer__links">
-        ${items.map((it, i) => html`<li><a class="drawer__link" href="${it.href}" ${current(it.href, s)}>
+        ${items.map((it, i) => html`<li><a class="drawer__link" href="${it.href}" ${current(it.href.split('#')[0], s)}>
           <span class="drawer__num">${pad2(i + 1)}</span><span class="drawer__text">${it.label}</span></a></li>`)}
       </ol>
     </nav>
@@ -189,7 +189,7 @@ function draw(path = location.pathname) {
   const s = sectionOf(path);
   render(nav(), html`
     <ul class="nav-list">
-      <li><a class="nav-link" href="/" ${current('/', s)}>${roll('Recipes')}</a></li>
+      <li><a class="nav-link" href="${u ? '/' : '/#recipes'}" ${current('/', s)}>${roll('Recipes')}</a></li>
       ${u ? html`<li><a class="nav-link" href="/collections" ${current('/collections', s)}>${roll('Collections')}</a></li>` : ''}
       ${u && u.role === 'admin' ? html`<li><a class="nav-link" href="/admin" ${current('/admin', s)}>${roll('Admin')}</a></li>` : ''}
     </ul>

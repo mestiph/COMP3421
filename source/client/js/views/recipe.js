@@ -2,10 +2,11 @@
 // checklist (dark panel), numbered steps that tick off, the cook's note as a
 // comment bubble, and actions (save, collection, edit, delete, feature,
 // keep-screen-on, print).
-import { $, html, render as paint, icons, btnIcon, formatDate, placeholder, initials, pad2, toast, confirmDialog, setBusy } from '../dom.js';
+import { $, html, render as paint, icons, btnIcon, formatDate, initials, pad2, toast, confirmDialog, setBusy } from '../dom.js';
 import { api } from '../api.js';
 import { session } from '../state.js';
 import { toggleFavorite } from '../components/card.js';
+import { recipeMedia } from '../components/recipeMedia.js';
 import { openCollectionPicker } from '../components/collectionPicker.js';
 import { splitWords } from '../motion.js';
 import { notFoundView } from './notFound.js';
@@ -65,13 +66,14 @@ export async function render({ main, params, navigate }) {
 
   const steps = recipe.instructions.split('\n').map(cleanStep).filter(Boolean);
   const isAdmin = session.isAdmin;
+  const browseHref = session.isLoggedIn ? '/' : '/#recipes';
   const canWake = 'wakeLock' in navigator;
   const time = bigTime(recipe.cookTimeMins);
 
   paint(main, html`
     <div class="wrap page">
       <div class="page-nav">
-        <a class="back-link" href="/#recipes" data-back>${icons.back}All recipes</a>
+        <a class="back-link" href="${browseHref}" data-back>${icons.back}All recipes</a>
         <span class="label">Recipe / ${pad2(recipe.id)}</span>
       </div>
 
@@ -103,9 +105,7 @@ export async function render({ main, params, navigate }) {
             <span class="recipe-art__num" aria-hidden="true">${time.n}<small>${time.unit}</small></span>
             <div class="recipe-art__frame">
               <div class="recipe-art__media" data-follow-tilt="6" data-vt-media="${recipe.id}">
-                ${recipe.imageUrl
-                  ? html`<img src="${recipe.imageUrl}" alt="Photo of ${recipe.title}" width="1600" height="1200" decoding="async">`
-                  : placeholder(recipe)}
+                ${recipeMedia(recipe, { full: true, eager: true })}
               </div>
             </div>
           </div>
@@ -142,7 +142,7 @@ export async function render({ main, params, navigate }) {
 
             ${steps.length ? html`<div class="method__end">
               <p>That's it. Enjoy your ${recipe.title.toLowerCase()}.</p>
-              <a class="btn btn--primary" href="/#recipes" data-back>Find another recipe${btnIcon('arrow')}</a>
+              <a class="btn btn--primary" href="${browseHref}" data-back>Find another recipe${btnIcon('arrow')}</a>
             </div>` : ''}
           </section>
         </div>

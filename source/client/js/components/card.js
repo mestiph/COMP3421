@@ -1,13 +1,10 @@
 // Recipe card + index row markup, and the shared favorite (ribbon) behaviour.
-import { html, ribbonSvg, formatMinutes, placeholder, pad2, toast } from '../dom.js';
+import { html, ribbonSvg, formatMinutes, pad2, toast } from '../dom.js';
 import { api } from '../api.js';
 import { session } from '../state.js';
 import { burst } from '../motion.js';
 import { refreshTooltip } from './tooltip.js';
-
-const media = (r, { big = false } = {}) => (r.thumbUrl
-  ? html`<img src="${big ? r.imageUrl : r.thumbUrl}" alt="Photo of ${r.title}" loading="lazy" decoding="async" width="640" height="480" draggable="false">`
-  : placeholder(r));
+import { recipeMedia } from './recipeMedia.js';
 
 const metaLine = (r) => `${formatMinutes(r.cookTimeMins).toUpperCase()} / SERVES ${r.servings}`;
 
@@ -17,7 +14,7 @@ export function recipeCard(r, { action } = {}) {
   return html`<li data-flip="r${r.id}" data-anchor="r${r.id}">
     <article class="card" data-recipe-id="${r.id}" data-tilt="7" data-vt-scope data-cursor="Open">
       <div class="card__media" data-vt-media="${r.id}">
-        ${media(r)}
+        ${recipeMedia(r)}
         ${preview.length ? html`<div class="card__reveal" aria-hidden="true">
           <p class="card__reveal-label">You'll need</p>
           <ul>${preview.map((p) => html`<li>${p}</li>`)}</ul>
@@ -49,7 +46,7 @@ export function indexRow(r, i) {
   </li>`;
 }
 
-export const previewMedia = (r) => media(r, { big: true });
+export const previewMedia = (r) => recipeMedia(r, { full: true });
 
 function ribbonLabels(r, on) {
   return {

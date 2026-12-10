@@ -3,7 +3,7 @@
 --   admin  (Admin@2026)   role: admin
 --   alice  (Password123)  role: user
 --   bob    (Password123)  role: user
--- Seed recipes ship without photos; add one through "Edit recipe" to see the upload pipeline.
+-- The client displays bundled images for these sample recipes until a photo is uploaded.
 
 INSERT INTO users (user_id, username, display_name, password_hash, role) VALUES
   (1, 'admin', 'DishMark Admin', '$2b$10$/spqDqQzd13J2MOLWDREOuyo447TA3KhaYLMUKojouA1P0eckQAQS', 'admin'),

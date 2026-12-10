@@ -1,6 +1,4 @@
-// Home: a red hero (pointer-reactive wordmark), a tag marquee, a statement
-// section (guests), the featured carousel, and the recipe browser with search,
-// sort, tags, All/Favorites/Mine, and Grid/List layouts with FLIP reflow.
+// Home opens with the showcase for guests and the recipe browser for members.
 import { $, $$, html, render as paint, icons, btnIcon, plural, pad2, debounce, formatMinutes } from '../dom.js';
 import { api } from '../api.js';
 import { session, tagStore } from '../state.js';
@@ -22,32 +20,20 @@ const TONES = ['red', 'navy', 'cream'];
 const SURFACE = { red: 'red', navy: 'dark', cream: 'light' };
 
 // ---------------------------------------------------------------- sections
-function hero(user, deep) {
-  const first = user ? user.displayName.split(/\s+/)[0] : '';
+function hero(deep) {
   return html`<section class="hero" data-surface="red">
     <div class="wrap hero__inner">
-      <div class="label-row">
-        <span class="label">01 / DishMark</span>
-        <span class="label label--hide-sm">Recipes worth keeping</span>
-        <span class="label" data-hero-count>Est. 2026</span>
-      </div>
       <div class="hero__giant" aria-hidden="true" data-giant data-spot>
         <span class="giant">DishMark</span>
         <span class="giant giant--checker">DishMark</span>
       </div>
       <div class="hero__bottom">
-        <h1 class="${deep ? '' : 'page-title '}hero__title" tabindex="-1" data-hero-title>${user
-          ? html`Hungry, ${first}? <em>Your kitchen is open.</em>`
-          : html`Made to cook. <em>Built to keep.</em>`}</h1>
+        <h1 class="${deep ? '' : 'page-title '}hero__title" tabindex="-1" data-hero-title>Find recipes. <em>Save your favorites.</em></h1>
         <div class="hero__aside">
-          <p>${user
-            ? 'Pick up a favorite, try something new, or add the dish you made last night.'
-            : 'Bookmark the dishes you love, find them again in seconds, and cook with the screen awake.'}</p>
+          <p>DishMark is a recipe library you can search by dish or ingredient. Create an account to save favorites, organize them into collections, and share recipes of your own.</p>
           <div class="hero__ctas">
             <a class="btn btn--cream" href="#recipes" data-scroll-to data-magnetic>Browse recipes${btnIcon('arrowDown')}</a>
-            ${user
-              ? html`<a class="btn btn--ghost-cream" href="/recipes/new">Add a recipe</a>`
-              : html`<a class="btn btn--ghost-cream" href="/register">Create account</a>`}
+            <a class="btn btn--ghost-cream" href="/register">Create account</a>
           </div>
         </div>
       </div>
@@ -55,34 +41,13 @@ function hero(user, deep) {
   </section>`;
 }
 
-function marquee(tags) {
-  const words = tags.length ? tags.map((t) => t.name) : ['Quick Meal', 'Vegetarian', 'Dessert', 'Dinner', 'Soup', 'Breakfast'];
-  const group = (offset) => html`<div class="marquee__group">${[...words, ...words].map((w, i) => html`<span class="marquee__item${(i + offset) % 2 ? ' is-outline' : ''}">${w}</span><span class="marquee__star">✳</span>`)}</div>`;
-  return html`<div class="marquee" data-surface="dark" aria-hidden="true">
-    <div class="marquee__row"><div class="marquee__track">${group(0)}${group(0)}</div></div>
-    <div class="marquee__row marquee__row--reverse"><div class="marquee__track">${group(1)}${group(1)}</div></div>
-  </div>`;
-}
-
 function statement() {
   return html`<section class="statement" aria-labelledby="statement-title" data-trail>
     <div class="wrap">
-      <div class="label-row"><span class="label">02 / Why DishMark</span><span class="label">Fig. 01</span></div>
+      <p class="label">Why DishMark</p>
       <div class="statement__grid">
-        <div class="statement__frame">
-          <h2 id="statement-title" class="statement__text" data-reveal data-split>Most recipes get scrolled past. Yours get <em>cooked.</em></h2>
-          <span class="sel" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="sel__tag">H2 / Inter Tight / 900</span></span>
-          <span class="collab collab--a" aria-hidden="true"><svg viewBox="0 0 28 28" focusable="false"><path d="M4 3l19.5 8.4-8.6 2.7L11.4 23.5z"/></svg><span>Alice</span></span>
-          <span class="collab collab--b" aria-hidden="true"><svg viewBox="0 0 28 28" focusable="false"><path d="M4 3l19.5 8.4-8.6 2.7L11.4 23.5z"/></svg><span>Bob</span></span>
-        </div>
-        <div class="statement__aside" data-reveal>
-          <p>Screenshots get lost and tabs get closed. DishMark keeps the recipes you actually cook, with your own notes, in one place you can search.</p>
-          <dl class="figures">
-            <div><dt>Recipes</dt><dd data-fig="recipes">00</dd></div>
-            <div><dt>Tags</dt><dd data-fig="tags">00</dd></div>
-            <div><dt>Featured</dt><dd data-fig="featured">00</dd></div>
-          </dl>
-        </div>
+        <h2 id="statement-title" class="statement__text" data-reveal data-split>Start with what’s <em>in the fridge.</em></h2>
+        <p class="statement__aside" data-reveal>Search for an ingredient you have or filter by tags like Quick Meal and Vegetarian. As you cook, check off ingredients and steps, and use Keep screen on if your browser supports it.</p>
       </div>
     </div>
   </section>`;
@@ -94,26 +59,21 @@ function slide(r, i, n) {
   return html`<article class="slide slide--${tone}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${n}"
       data-surface="${SURFACE[tone]}" data-vt-scope data-anchor="f${r.id}">
     <div class="slide__text">
-      <p class="label">Featured / ${pad2(i + 1)}</p>
       <h3 class="slide__title">${r.title}</h3>
-      ${r.ingredientsPreview && r.ingredientsPreview.length ? html`<p class="slide__desc">${r.ingredientsPreview.join(', ')} and more.</p>` : ''}
+      ${r.ingredientsPreview?.length ? html`<p class="slide__desc">Made with ${r.ingredientsPreview.join(', ')}.</p>` : ''}
       <p class="slide__meta">${formatMinutes(r.cookTimeMins).toUpperCase()} / SERVES ${r.servings} / BY ${r.author.displayName.toUpperCase()}</p>
       <a class="btn ${btnTone}" href="/recipes/${r.id}" draggable="false" aria-label="Open recipe: ${r.title}">Open recipe${btnIcon('arrowUpRight')}</a>
     </div>
     <div class="slide__art">
-      <span class="slide__num" aria-hidden="true">${pad2(i + 1)}</span>
       <div class="slide__frame"><div class="slide__media" data-follow-tilt="10" data-vt-media="${r.id}">${previewMedia(r)}</div></div>
     </div>
   </article>`;
 }
 
-function featured(list, num) {
+function featured(list) {
   return html`<section class="featured" aria-labelledby="featured-title">
     <div class="wrap section-head">
-      <div>
-        <p class="label">${num} / Featured</p>
-        <h2 id="featured-title" class="section-title">This week's <em>picks</em></h2>
-      </div>
+      <h2 id="featured-title" class="section-title">Featured <em>recipes</em></h2>
       <div class="carousel__controls">
         <button type="button" class="icon-btn icon-btn--lg" data-prev aria-label="Previous featured recipe" data-tooltip="Previous">${icons.chevronLeft}</button>
         <p class="carousel__count" aria-hidden="true"><span data-current>01</span> / ${pad2(list.length)}</p>
@@ -201,8 +161,7 @@ function initIndexPreview(view, grid, recipeOf) {
 
 // ---------------------------------------------------------------- view
 export async function render({ main, query }) {
-  const user = session.user;
-  const loggedIn = !!user;
+  const loggedIn = session.isLoggedIn;
   const state = {
     q: (query.q || '').slice(0, 100),
     sort: SORTS.some((s) => s.value === query.sort) ? query.sort : 'featured',
@@ -211,30 +170,28 @@ export async function render({ main, query }) {
     layout: query.layout === 'index' ? 'index' : 'grid',
     page: 1, total: 0, pages: 1,
   };
-  const deep = !!(query.q || query.tag || query.view || query.sort || query.layout);
+  const deep = !loggedIn && !!(query.q || query.tag || query.view || query.sort || query.layout);
   const loaded = new Map(); // id -> recipe, for the List preview and layout switches
   let order = [];
   let requestId = 0;
   const cleanups = [];
   const titleFor = () => ({ all: 'All recipes', favorites: 'Your favorites', mine: 'Your recipes' }[state.view]);
-  const nums = loggedIn ? { featured: '02', browse: '03' } : { featured: '03', browse: '04' };
   // Coming back to this page (Back button): reload as many "Show more" pages as
   // were open, so the recipe you opened is still on the page.
   const restoredPages = clamp(Math.floor(Number(history.state?.pages)) || 1, 1, 4);
   const savePages = (n) => { try { history.replaceState({ ...(history.state || {}), pages: n }, ''); } catch { /* ignore */ } };
 
   paint(main, html`
-    ${hero(user, deep)}
-    <div data-marquee>${marquee([])}</div>
-    ${loggedIn ? '' : statement()}
-    <div data-featured>${featuredSkeleton()}</div>
-    <section class="results" id="recipes" aria-labelledby="results-title">
+    ${loggedIn ? '' : html`
+      ${hero(deep)}
+      ${statement()}
+      <div data-featured>${featuredSkeleton()}</div>`}
+    <section class="results${loggedIn ? ' results--home' : ''}" id="recipes" aria-labelledby="results-title">
       <div class="wrap">
         <div class="section-head">
-          <div>
-            <p class="label">${nums.browse} / Browse</p>
-            <h2 id="results-title" class="section-title${deep ? ' page-title' : ''}" tabindex="-1" data-results-title>${titleFor()}</h2>
-          </div>
+          ${loggedIn
+            ? html`<h1 id="results-title" class="section-title page-title" tabindex="-1" data-results-title>${titleFor()}</h1>`
+            : html`<h2 id="results-title" class="section-title${deep ? ' page-title' : ''}" tabindex="-1" data-results-title>${titleFor()}</h2>`}
           ${loggedIn ? html`<a class="btn btn--primary" href="/recipes/new">New recipe${btnIcon('plus')}</a>` : ''}
         </div>
         <div class="toolbar">
@@ -268,13 +225,10 @@ export async function render({ main, query }) {
   const clearBtn = $('[data-clear-search]', main);
   const titleEl = $('[data-results-title]', main);
 
-  // Hero: fit + reveal the headline word by word
-  cleanups.push(fitGiant($('[data-giant]', main)));
-  const heroTitle = splitWords($('[data-hero-title]', main), { delay: 150 });
-  heroTitle.classList.add('is-in');
   cleanups.push(initSegmented(main));
+  const showcaseReady = loggedIn ? null : initShowcase(main, cleanups);
 
-  // ---- Tags (chips + marquee) ----
+  // ---- Tags ----
   let tags = [];
   const drawTags = () => {
     paint(tagsEl, html`
@@ -287,34 +241,7 @@ export async function render({ main, query }) {
     if (state.tag && !tags.some((x) => x.id === state.tag)) state.tag = null;
     drawTags();
     if (state.tag && state.total) resultLine.textContent = describe();
-    paint($('[data-marquee]', main), marquee(tags));
-    const fig = $('[data-fig="tags"]', main);
-    if (fig) fig.textContent = pad2(tags.length);
   }).catch(() => { tagsEl.hidden = true; });
-
-  // ---- Featured carousel + figures ----
-  const featuredReady = Promise.all([api.recipes({ featured: true, limit: 8 }), api.recipes({ limit: 1 })]).then(([feat, all]) => {
-    const box = $('[data-featured]', main);
-    if (!box) return;
-    if (!feat.recipes.length) { box.replaceChildren(); }
-    else {
-      paint(box, featured(feat.recipes, nums.featured));
-      cleanups.push(initCarousel(box));
-    }
-    const count = $('[data-hero-count]', main);
-    if (count) count.textContent = `${pad2(all.total)} recipes`;
-    const fr = $('[data-fig="recipes"]', main);
-    if (fr) fr.textContent = pad2(all.total);
-    const ff = $('[data-fig="featured"]', main);
-    if (ff) ff.textContent = pad2(feat.total);
-  }).catch(() => { $('[data-featured]', main)?.replaceChildren(); });
-
-  // Statement: words slide in as it scrolls into view. The sauce trail lives
-  // here only, behind the text.
-  $$('[data-split]', main).forEach((el) => splitWords(el));
-  cleanups.push(observeReveals(main));
-  const trailZone = $('[data-trail]', main);
-  if (trailZone) cleanups.push(attachTrail(trailZone));
 
   // ---- Results ----
   const hasFilters = () => !!(state.q || state.tag);
@@ -488,7 +415,7 @@ export async function render({ main, query }) {
 
   // Wait for every section that changes the page's height, so the router can
   // restore the scroll position exactly (Back lands on the recipe you opened).
-  await Promise.all([load({ pages: restoredPages }), tagsReady, featuredReady]);
+  await Promise.all([load({ pages: restoredPages }), tagsReady, showcaseReady]);
   if (deep) $('#recipes', main).scrollIntoView({ block: 'start' });
 
   return () => {
@@ -496,4 +423,21 @@ export async function render({ main, query }) {
     document.removeEventListener('keydown', onKey);
     requestId++;
   };
+}
+
+function initShowcase(main, cleanups) {
+  cleanups.push(fitGiant($('[data-giant]', main)));
+  splitWords($('[data-hero-title]', main), { delay: 150 }).classList.add('is-in');
+  $$('[data-split]', main).forEach((el) => splitWords(el));
+  cleanups.push(observeReveals(main), attachTrail($('[data-trail]', main)));
+
+  const box = $('[data-featured]', main);
+  return api.recipes({ featured: true, limit: 8 }).then((feat) => {
+    if (feat.recipes.length) {
+      paint(box, featured(feat.recipes));
+      cleanups.push(initCarousel(box));
+    } else {
+      box.replaceChildren();
+    }
+  }).catch(() => { box.replaceChildren(); });
 }

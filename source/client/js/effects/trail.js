@@ -1,6 +1,4 @@
-// The sauce trail: a thick, tapering brush stroke that follows the pointer and
-// retracts when you stop — DishMark's take on the paint-stroke cursor in the
-// reference.
+// A tapering brush stroke follows the pointer and fades when you stop.
 //
 // It only appears inside one section (the "Why DishMark" statement on the home
 // page), drawn on a canvas BEHIND that section's text, so it never covers
@@ -10,9 +8,10 @@
 // Off on touch screens and when the user prefers reduced motion.
 import { finePointer, reduceMotion } from '../motion.js';
 
-const LIFE = 620;        // ms a point stays on screen
-const WIDTH = 26;        // px at the head
-const MAX_POINTS = 90;
+const LIFE = 250;        // ms a point stays on screen
+const WIDTH = 9;         // px at the head
+const HEAD_GAP = 14;     // px along the pointer's path before the stroke ends
+const MAX_POINTS = 32;
 
 // Adds the trail to `zone` and returns a cleanup function.
 export function attachTrail(zone, { color = '#E5231B' } = {}) {
@@ -20,50 +19,62 @@ export function attachTrail(zone, { color = '#E5231B' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'trail';
   canvas.setAttribute('aria-hidden', 'true');
-  zone.prepend(canvas);
   const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+  zone.prepend(canvas);
 
-  let dpr = 1;
   let w = 0;
   let h = 0;
   const pts = [];
-  let head = null;
-  let target = null;
+  let pending = null;
   let raf = 0;
 
-  const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-
-  function draw() {
+  function draw(now) {
     ctx.clearRect(0, 0, w, h);
-    const n = pts.length;
-    if (n < 2) return;
+    // Trim the stroke by distance so the gap follows the direction of travel,
+    // without introducing a delay that grows when the pointer moves faster.
+    let end = pts.length - 1;
+    let gap = HEAD_GAP;
+    let tip;
+    for (; end > 0; end--) {
+      const a = pts[end - 1];
+      const b = pts[end];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (length > gap) {
+        const fraction = gap / length;
+        tip = { x: b.x + (a.x - b.x) * fraction, y: b.y + (a.y - b.y) * fraction, t: b.t };
+        break;
+      }
+      gap -= length;
+    }
+    if (!tip) return;
+
     ctx.strokeStyle = color;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     // Each segment is drawn on its own so the width can taper toward the tail.
-    for (let i = 1; i < n; i++) {
+    for (let i = 1; i <= end; i++) {
       const p0 = pts[i - 1];
-      const p1 = pts[i];
-      const k = i / (n - 1);
-      ctx.lineWidth = WIDTH * Math.pow(k, 0.6) + 1.5;
-      const a = mid(pts[i - 2] || p0, p0);
-      const b = mid(p0, p1);
+      const p1 = i === end ? tip : pts[i];
+      const prev = pts[i - 2] || p0;
+      ctx.lineWidth = Math.max(0.5, WIDTH * (1 - (now - p1.t) / LIFE));
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.quadraticCurveTo(p0.x, p0.y, b.x, b.y);
+      ctx.moveTo((prev.x + p0.x) / 2, (prev.y + p0.y) / 2);
+      ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+      if (i === end) ctx.lineTo(p1.x, p1.y);
       ctx.stroke();
     }
   }
 
   // Size the drawing buffer to the canvas's CSS box (the whole section).
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
+    draw(performance.now());
   }
   const ro = new ResizeObserver(resize);
   ro.observe(zone);
@@ -71,35 +82,33 @@ export function attachTrail(zone, { color = '#E5231B' } = {}) {
 
   function frame(now) {
     raf = 0;
-    if (target) {
-      if (!head) head = { ...target };
-      head.x += (target.x - head.x) * 0.38;
-      head.y += (target.y - head.y) * 0.38;
-      const last = pts[pts.length - 1];
-      if (!last || Math.hypot(head.x - last.x, head.y - last.y) > 1.5) pts.push({ x: head.x, y: head.y, t: now });
-    }
     while (pts.length && now - pts[0].t > LIFE) pts.shift();
+    if (pending) {
+      const rect = zone.getBoundingClientRect();
+      const x = pending.clientX - rect.left;
+      const y = pending.clientY - rect.top;
+      pending = null;
+      const last = pts[pts.length - 1];
+      if (!last || x !== last.x || y !== last.y) pts.push({ x, y, t: now });
+    }
     while (pts.length > MAX_POINTS) pts.shift();
-    draw();
-    const chasing = target && head && Math.hypot(target.x - head.x, target.y - head.y) > 0.5;
-    if (pts.length > 1 || chasing) raf = requestAnimationFrame(frame);
+    draw(now);
+    if (pts.length > 1) raf = requestAnimationFrame(frame);
   }
-  const schedule = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
   const onMove = (e) => {
     if (e.pointerType !== 'mouse') return;
-    const r = zone.getBoundingClientRect();
-    target = { x: e.clientX - r.left, y: e.clientY - r.top };
-    schedule();
+    pending = e;
+    if (!raf) raf = requestAnimationFrame(frame);
   };
-  // Leaving the section lets the stroke retract; coming back starts a new one.
-  const onLeave = () => { target = null; head = null; schedule(); };
+  // Start a fresh stroke when the mouse returns to the section.
+  const onEnter = (e) => { if (e.pointerType === 'mouse') pts.length = 0; };
   zone.addEventListener('pointermove', onMove, { passive: true });
-  zone.addEventListener('pointerleave', onLeave);
+  zone.addEventListener('pointerenter', onEnter, { passive: true });
 
   return () => {
     zone.removeEventListener('pointermove', onMove);
-    zone.removeEventListener('pointerleave', onLeave);
+    zone.removeEventListener('pointerenter', onEnter);
     ro.disconnect();
     if (raf) cancelAnimationFrame(raf);
     canvas.remove();
