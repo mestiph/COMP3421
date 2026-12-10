@@ -1,0 +1,415 @@
+/* =========================================================================
+   DishMark effects: motion & interaction layer
+   One easing family (--ease / --ease-back), short durations, and every effect
+   switched off or simplified under prefers-reduced-motion (bottom of file).
+   ========================================================================= */
+
+@property --spot-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+/* ------------------------------------------------------- Custom cursor */
+.cursor-layer {
+  position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0;
+  background: transparent; overflow: visible; pointer-events: none; z-index: 2147483000;
+}
+html.has-cursor, html.has-cursor * { cursor: none !important; }
+html.has-cursor :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+html.has-cursor select { cursor: default !important; }
+html.has-cursor.vt-active, html.has-cursor.vt-active * { cursor: auto !important; }
+.cursor { position: absolute; left: 0; top: 0; transform: translate3d(-200px, -200px, 0); transform-origin: 4px 3px; will-change: transform; transition: opacity .15s; }
+.cursor__arrow { display: block; width: 26px; height: 26px; overflow: visible; filter: drop-shadow(0 2px 3px rgba(14, 19, 34, .35)); transform-origin: 4px 3px; transition: transform .3s var(--ease-back); }
+.cursor__arrow path { fill: var(--red); stroke: var(--cream); stroke-width: 2; stroke-linejoin: round; transition: fill .2s; }
+.cursor[data-surface="red"] .cursor__arrow path { fill: var(--navy); }
+.cursor.is-link .cursor__arrow { transform: scale(1.2); }
+.cursor.is-down .cursor__arrow { transform: scale(.82); }
+.cursor__label {
+  position: absolute; left: 18px; top: 21px; padding: .32rem .65rem; border-radius: 3px 999px 999px 999px;
+  background: var(--red); color: var(--cream); white-space: nowrap;
+  font-family: var(--font-mono); font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  transform: scale(0); transform-origin: 0 0; transition: transform .35s var(--ease-back), background-color .2s;
+}
+.cursor.has-label .cursor__label { transform: scale(1); }
+.cursor[data-surface="red"] .cursor__label { background: var(--navy); }
+.cursor.is-hidden, .cursor.is-text, html.vt-active .cursor { opacity: 0; }
+
+/* ------------------------------------------------------- Sauce trail */
+/* Lives inside the "Why DishMark" statement, behind its text (see effects/trail.js) */
+.trail { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ------------------------------------------------------- Press ripple */
+.ripple { position: absolute; z-index: 0; border-radius: 50%; background: currentColor; pointer-events: none; }
+.drawer__link, .dropdown__item { isolation: isolate; }
+
+/* ------------------------------------------------------- Buttons: arrow swap + magnet */
+.btn__glyph { transition: transform .45s var(--ease); }
+.btn__glyph--next { transform: translate(-140%, 140%); }
+.btn:hover .btn__glyph:not(.btn__glyph--next) { transform: translate(140%, -140%); }
+.btn:hover .btn__glyph--next { transform: none; }
+.btn__icon--arrow .btn__glyph--next, .btn__icon--chevronRight .btn__glyph--next { transform: translateX(-140%); }
+.btn:hover .btn__icon--arrow .btn__glyph:not(.btn__glyph--next) { transform: translateX(140%); }
+.btn__icon--arrowDown .btn__glyph--next { transform: translateY(-140%); }
+.btn:hover .btn__icon--arrowDown .btn__glyph:not(.btn__glyph--next) { transform: translateY(140%); }
+.btn__icon--plus .btn__glyph--next { transform: rotate(-90deg) scale(0); }
+.btn:hover .btn__icon--plus .btn__glyph:not(.btn__glyph--next) { transform: rotate(90deg) scale(0); }
+.btn__icon { transition: transform .5s var(--ease-back); }
+.btn:hover .btn__icon { transform: scale(1.06); }
+[data-magnetic].is-magnet { transition: background-color .2s, color .2s, border-color .2s, transform .16s linear, scale .15s; }
+.btn[data-magnetic] .btn__icon { translate: calc(var(--mag-x, 0px) * .35) calc(var(--mag-y, 0px) * .35); transition: transform .5s var(--ease-back), translate .5s var(--ease-back); }
+.btn[data-magnetic].is-magnet .btn__icon { transition: transform .5s var(--ease-back), translate .16s linear; }
+
+/* Success: the button turns herb green and draws a tick */
+.btn.is-success { --btn-bg: var(--herb) !important; --btn-fg: #fff !important; --btn-bd: var(--herb) !important; opacity: 1 !important; }
+.btn.is-success > span { animation: pop-in .4s var(--ease-back) both; }
+.check-draw { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; stroke-dashoffset: 22; animation: draw .45s var(--ease) .05s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ------------------------------------------------------- Hover details */
+.roll { display: inline-grid; overflow: hidden; height: 1.3em; line-height: 1.3; }
+.roll > span { grid-area: 1 / 1; transition: transform .45s var(--ease); }
+.roll__b { transform: translateY(105%); }
+.nav-link:hover .roll__a { transform: translateY(-105%); }
+.nav-link:hover .roll__b { transform: none; }
+
+.card, .collection-tile {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform .7s var(--ease), box-shadow .35s, border-color .3s;
+}
+.card.is-tilting, .collection-tile.is-tilting { transition: transform .12s linear, box-shadow .35s, border-color .3s; }
+.card:hover, .collection-tile:hover { box-shadow: 0 30px 44px -26px rgba(14, 19, 34, .5); border-color: color-mix(in srgb, var(--navy) 30%, transparent); }
+.card__media > img, .card__media > .placeholder, .mosaic img { transition: transform .9s var(--ease); }
+.card:hover .card__media > img, .card:hover .card__media > .placeholder, .collection-tile:hover .mosaic img { transform: scale(1.07); }
+.card__link { transition: background-size .45s var(--ease); }
+.card:hover .card__link { background-size: 100% 2px; }
+
+/* Hover reveal: ingredients slide up over the photo */
+.card__reveal { transform: translateY(101%); transition: transform .5s var(--ease); }
+.card__reveal li { opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .4s var(--ease); }
+.card:hover .card__reveal, .card:focus-within .card__reveal { transform: none; }
+.card:hover .card__reveal li, .card:focus-within .card__reveal li { opacity: 1; transform: none; }
+.card:hover .card__reveal li:nth-child(2) { transition-delay: .06s; }
+.card:hover .card__reveal li:nth-child(3) { transition-delay: .12s; }
+
+/* Cursor spotlight: a glare + a red edge light that follow the pointer */
+.card__glare { background: radial-gradient(420px circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, .35), transparent 45%); opacity: 0; transition: opacity .35s; mix-blend-mode: soft-light; }
+.card::before, .collection-tile::before {
+  content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; padding: 2px;
+  background: radial-gradient(240px circle at var(--px, 50%) var(--py, 50%), var(--red), transparent 65%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0; transition: opacity .35s;
+}
+.card.is-tilting .card__glare, .card.is-tilting::before, .collection-tile.is-tilting::before, .collection-tile.is-tilting .card__glare { opacity: 1; }
+
+/* Favorite ribbon drop */
+.ribbon svg { transition: transform .35s var(--ease); }
+.ribbon[aria-pressed="false"] svg { transform: scaleY(.72); }
+.ribbon:hover[aria-pressed="false"] svg { transform: scaleY(.82); }
+.ribbon[aria-pressed="true"] svg { transform: scaleY(1); }
+.ribbon.is-dropping svg { animation: ribbon-drop .55s var(--ease); }
+@keyframes ribbon-drop { 0% { transform: scaleY(.72); } 55% { transform: scaleY(1.16); } 100% { transform: scaleY(1); } }
+
+/* Splash of dots on save */
+.burst { position: fixed; z-index: 65; width: 0; height: 0; pointer-events: none; }
+.burst span { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--red); }
+.burst span.is-navy { background: var(--navy); }
+
+/* List layout: red fill rises behind the row; title and arrow shift */
+.index-row::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--red);
+  transform: scaleY(0); transform-origin: 50% 100%; transition: transform .5s var(--ease);
+}
+.index-row:hover::before, .index-row:focus-visible::before { transform: scaleY(1); }
+.index-row:focus-visible { color: var(--cream); }
+.index-row__title { transition: transform .5s var(--ease); }
+.index-row:hover .index-row__title { transform: translateX(.75rem); }
+.index-row__arrow svg { transition: transform .5s var(--ease-back); }
+.index-row:hover .index-row__arrow svg { transform: rotate(45deg); }
+
+/* Floating photo for the list layout (follows the pointer) */
+.index-preview { position: fixed; left: 0; top: 0; z-index: 25; width: 0; height: 0; pointer-events: none; }
+.index-preview__inner {
+  position: absolute; left: 30px; bottom: 10px; width: 15rem; aspect-ratio: 4 / 3; overflow: hidden;
+  border-radius: 14px; background: var(--sand); box-shadow: 0 30px 50px -20px rgba(14, 19, 34, .55);
+  transform: scale(.5) rotate(-6deg); transform-origin: 0 100%; opacity: 0;
+  transition: transform .45s var(--ease-back), opacity .2s;
+}
+.index-preview.is-visible .index-preview__inner { transform: none; opacity: 1; }
+.index-preview__inner > img, .index-preview__inner > .placeholder { width: 100%; height: 100%; object-fit: cover; }
+.index-preview__inner .placeholder { font-size: 5rem; }
+
+/* Design-tool selection box appears on hover */
+.sel { opacity: 0; transform: scale(.985); transition: opacity .25s, transform .4s var(--ease); }
+.statement__frame:hover .sel { opacity: 1; transform: none; }
+.collab { transition: opacity .3s; }
+.collab--a { animation: float-a 9s ease-in-out infinite; }
+.collab--b { animation: float-b 11s ease-in-out infinite; }
+@keyframes float-a { 0%, 100% { transform: translate(0, 0); } 35% { transform: translate(-48px, 30px); } 70% { transform: translate(-12px, -22px); } }
+@keyframes float-b { 0%, 100% { transform: translate(0, 0); } 40% { transform: translate(60px, -26px); } 75% { transform: translate(20px, 14px); } }
+
+/* Collection tiles & links nudge */
+a.stat { transition: transform .4s var(--ease-back), border-color .2s; }
+a.stat:hover { transform: translateY(-5px); }
+
+/* ------------------------------------------------------- Pointer-reactive hero */
+/* The wordmark shows a checkerboard (navy/cream) inside a circle around the pointer */
+.giant--checker {
+  color: transparent;
+  background: repeating-conic-gradient(var(--navy) 0 25%, var(--cream) 0 50%) 0 0 / 24px 24px;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-mask-image: radial-gradient(circle var(--spot-r) at var(--mx, 50%) var(--my, 50%), #000 62%, transparent 100%);
+  mask-image: radial-gradient(circle var(--spot-r) at var(--mx, 50%) var(--my, 50%), #000 62%, transparent 100%);
+  transition: --spot-r .55s var(--ease);
+}
+[data-spot].is-spot { --spot-r: 190px; }
+
+
+/* Objects that turn to look at the pointer */
+.slide__media, .recipe-art__media {
+  transform: rotate(var(--base-rot, -4deg)) rotateX(var(--look-x, 0deg)) rotateY(var(--look-y, 0deg));
+  transition: transform .25s linear;
+}
+.recipe-art__media { --base-rot: -3deg; }
+/* Carousel depth: number and photo drift at different speeds while sliding */
+.slide__num { transform: translateX(calc(var(--p, 0) * 180px)); }
+.slide__frame { transform: translateX(calc(var(--p, 0) * -60px)); }
+.slide__text { transform: translateX(calc(var(--p, 0) * -30px)); }
+
+/* ------------------------------------------------------- Marquee */
+.marquee__track { animation: marquee 40s linear infinite; }
+.marquee__row--reverse .marquee__track { animation-direction: reverse; animation-duration: 48s; }
+.marquee:hover .marquee__track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ------------------------------------------------------- Word-by-word text reveal */
+.split .word { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .07em .16em; margin: 0 -.07em -.16em; }
+.split .word__inner { display: inline-block; transform: translateY(115%) rotate(5deg); transform-origin: 0 100%; }
+.split.is-in .word__inner { animation: word-up .95s var(--ease) both; animation-delay: calc(var(--d, 0ms) + var(--i, 0) * 55ms); }
+@keyframes word-up { from { transform: translateY(115%) rotate(5deg); } to { transform: none; } }
+[data-reveal]:not(.split) { opacity: 0; transform: translateY(30px); transition: opacity .8s var(--ease), transform .9s var(--ease); }
+[data-reveal]:not(.split).is-in { opacity: 1; transform: none; }
+
+/* ------------------------------------------------------- Icon morphs */
+/* Burger ↔ close: lines collapse to the middle, then rotate */
+.burger span { transition: top .2s var(--ease) .2s, transform .25s var(--ease) 0s, opacity .1s .2s; }
+.is-x > .burger span, .burger.is-x span { transition: top .2s var(--ease) 0s, transform .25s var(--ease) .2s, opacity .1s 0s; }
+.is-x > .burger span:nth-child(1), .burger.is-x span:nth-child(1) { top: 6px; transform: rotate(45deg); }
+.is-x > .burger span:nth-child(2), .burger.is-x span:nth-child(2) { opacity: 0; }
+.is-x > .burger span:nth-child(3), .burger.is-x span:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+.drawer[open]:not(.is-closing) .drawer__close .burger span:nth-child(1) { animation: burger-x1 .6s var(--ease) both; }
+.drawer[open]:not(.is-closing) .drawer__close .burger span:nth-child(2) { animation: burger-mid .6s var(--ease) both; }
+.drawer[open]:not(.is-closing) .drawer__close .burger span:nth-child(3) { animation: burger-x3 .6s var(--ease) both; }
+@keyframes burger-x1 { 0% { top: 0; transform: none; } 45% { top: 6px; transform: none; } 100% { top: 6px; transform: rotate(45deg); } }
+@keyframes burger-x3 { 0% { top: 12px; transform: none; } 45% { top: 6px; transform: none; } 100% { top: 6px; transform: rotate(-45deg); } }
+@keyframes burger-mid { 0%, 40% { opacity: 1; } 45%, 100% { opacity: 0; } }
+
+/* Magnifier → clear (✕) */
+.morph-search { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; overflow: visible; }
+.morph-search .ms-lens, .morph-search .ms-handle { transform-box: fill-box; transform-origin: center; transition: transform .35s var(--ease), opacity .2s; }
+.morph-search .ms-x1, .morph-search .ms-x2 { stroke-dasharray: 17; stroke-dashoffset: 17; transition: stroke-dashoffset .35s var(--ease); }
+.search.has-value .ms-lens { transform: scale(0) rotate(90deg); opacity: 0; }
+.search.has-value .ms-handle { transform: scale(0); opacity: 0; }
+.search.has-value .ms-x1 { stroke-dashoffset: 0; transition-delay: .1s; }
+.search.has-value .ms-x2 { stroke-dashoffset: 0; transition-delay: .18s; }
+
+/* Eye ↔ eye with slash */
+.morph-eye { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.morph-eye .me-slash { stroke-dasharray: 23; stroke-dashoffset: 23; transition: stroke-dashoffset .35s var(--ease); }
+.pw-toggle[aria-pressed="true"] .me-slash { stroke-dashoffset: 0; }
+
+/* Save: outline ribbon → filled ribbon with a tick */
+.morph-save { width: 1.2rem; height: 1.2rem; overflow: visible; }
+.morph-save .mv-ribbon { fill: transparent; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; transition: fill .25s; }
+.morph-save .mv-check { fill: none; stroke: var(--red); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 10; stroke-dashoffset: 10; transition: stroke-dashoffset .35s var(--ease) .12s; }
+.fav-btn[aria-pressed="true"] { --btn-bg: var(--red); --btn-bd: var(--red); --btn-fg: var(--cream); }
+.fav-btn[aria-pressed="true"]:hover { --btn-bg: var(--red-deep); }
+.fav-btn[aria-pressed="true"] .mv-ribbon { fill: var(--cream); stroke: var(--cream); }
+.fav-btn[aria-pressed="true"] .mv-check { stroke-dashoffset: 0; }
+
+/* Plus ↔ minus (accordion) */
+.acc-icon { transition: background-color .3s, color .3s; }
+.acc-icon::after { transform: rotate(90deg); transition: transform .4s var(--ease-back); }
+.accordion[open]:not(.is-closing) .acc-icon { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+.accordion--danger[open]:not(.is-closing) .acc-icon { background: var(--red-deep); border-color: var(--red-deep); color: #fff; }
+.accordion[open]:not(.is-closing) .acc-icon::after { transform: rotate(0deg); }
+
+/* Checkbox tick + step number → tick */
+.check input { transition: background-color .2s, border-color .2s, transform .35s var(--ease-back); }
+.check input::after { transition: transform .35s var(--ease-back); }
+.check input:checked { transform: scale(1.08); }
+.step__num > span { transition: transform .45s var(--ease), opacity .3s; }
+.step__num svg { transition: stroke-dashoffset .45s var(--ease) .12s; }
+.step[aria-checked="true"] .step__num > span { transform: translateY(-110%); opacity: 0; }
+.step[aria-checked="true"] .step__num svg { stroke-dashoffset: 0; }
+
+/* ------------------------------------------------------- Segmented pill, tabs */
+.seg__pill { transition: transform .5s var(--ease-back), width .45s var(--ease), height .3s, opacity .2s; }
+.tabs__indicator { transition: transform .55s var(--ease-back), width .45s var(--ease); }
+
+/* ------------------------------------------------------- Dropdown */
+.dropdown__menu { transform-origin: top right; opacity: 0; transform: translateY(-8px) scale(.95); transition: opacity .18s ease, transform .35s var(--ease-back); }
+.dropdown__menu.is-open { opacity: 1; transform: none; }
+.dropdown__menu.is-open .dropdown__list li { animation: item-in .45s var(--ease) both; }
+.dropdown__menu.is-open .dropdown__list li:nth-child(2) { animation-delay: .04s; }
+.dropdown__menu.is-open .dropdown__list li:nth-child(3) { animation-delay: .08s; }
+.dropdown__menu.is-open .dropdown__list li:nth-child(4) { animation-delay: .12s; }
+@keyframes item-in { from { opacity: 0; transform: translateX(-10px); } }
+
+/* ------------------------------------------------------- Drawer */
+.drawer[open] { animation: drawer-in .6s var(--ease) both; }
+.drawer[open]::backdrop { animation: fade-in .4s ease both; }
+.drawer[open] .drawer__links li { animation: link-in .7s var(--ease) both; }
+.drawer[open] .drawer__links li:nth-child(1) { animation-delay: .1s; }
+.drawer[open] .drawer__links li:nth-child(2) { animation-delay: .15s; }
+.drawer[open] .drawer__links li:nth-child(3) { animation-delay: .2s; }
+.drawer[open] .drawer__links li:nth-child(4) { animation-delay: .25s; }
+.drawer[open] .drawer__links li:nth-child(5) { animation-delay: .3s; }
+.drawer[open] .drawer__links li:nth-child(6) { animation-delay: .35s; }
+.drawer.is-closing { animation: drawer-out .42s var(--ease) both; }
+.drawer.is-closing::backdrop { animation: fade-out .42s ease both; }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@keyframes drawer-out { to { transform: translateX(100%); } }
+@keyframes link-in { from { opacity: 0; transform: translateY(48px) rotate(3deg); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* ------------------------------------------------------- Modal */
+dialog.modal[open] { animation: modal-in .5s var(--ease-back) both; }
+dialog.modal[open]::backdrop { animation: fade-in .3s ease both; }
+dialog.modal.is-closing { animation: modal-out .26s var(--ease) both; }
+dialog.modal.is-closing::backdrop { animation: fade-out .26s ease both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(28px) scale(.93); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(16px) scale(.96); } }
+@media (max-width: 40rem) {
+  dialog.modal[open] { animation: sheet-in .5s var(--ease) both; }
+  dialog.modal.is-closing { animation: sheet-out .3s var(--ease) both; }
+  @keyframes sheet-in { from { transform: translateY(100%); } }
+  @keyframes sheet-out { to { transform: translateY(100%); } }
+}
+
+/* ------------------------------------------------------- Tooltip */
+.tooltip {
+  position: fixed; inset: auto; left: 0; top: 0; z-index: 70; margin: 0; width: max-content; max-width: 16rem; height: auto;
+  padding: .4rem .65rem; border: 0; border-radius: 8px; overflow: visible; background: var(--navy); color: var(--cream);
+  font-family: var(--font-mono); font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; line-height: 1.3;
+  pointer-events: none; opacity: 0; transform: translateY(4px) scale(.95); transform-origin: 50% 100%;
+  transition: opacity .15s, transform .25s var(--ease-back);
+}
+.tooltip.is-visible { opacity: 1; transform: none; }
+.tooltip[data-placement="bottom"] { transform-origin: 50% 0; }
+.tooltip::after {
+  content: ""; position: absolute; left: var(--arrow-x, 50%); bottom: -4px; width: 9px; height: 9px;
+  background: inherit; border-radius: 2px; transform: translateX(-50%) rotate(45deg);
+}
+.tooltip[data-placement="bottom"]::after { bottom: auto; top: -4px; }
+
+/* ------------------------------------------------------- Toasts */
+/* Built from the same parts as the buttons: a pill with a round badge (like
+   .btn__icon) and Inter Tight text. The countdown is a ring around the close
+   button. Success and info are navy, errors are red. */
+.toasts {
+  position: fixed; left: 50%; bottom: 1.25rem; z-index: 60; translate: -50% 0;
+  display: flex; flex-direction: column; align-items: center; width: min(34rem, calc(100vw - 2rem)); pointer-events: none;
+  view-transition-name: toasts;
+}
+.toast {
+  --toast-bg: var(--navy); --toast-fg: var(--cream); --toast-badge: var(--red); --toast-ring: var(--red);
+  position: relative; display: flex; align-items: center; gap: .75rem; max-width: 100%; margin-top: .55rem;
+  padding: .35rem; border-radius: 999px; background: var(--toast-bg); color: var(--toast-fg);
+  box-shadow: 0 22px 40px -18px rgba(14, 19, 34, .6); pointer-events: auto; touch-action: pan-y;
+}
+.toast--info { --toast-badge: color-mix(in srgb, var(--cream) 16%, transparent); --toast-ring: var(--cream); }
+.toast--error { --toast-bg: var(--red); --toast-badge: var(--navy); --toast-ring: var(--navy); }
+.toast__badge { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--toast-badge); color: var(--cream); }
+.toast__badge svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.toast__badge path { stroke-dasharray: 1; }
+.toast__msg { flex: 1 1 auto; min-width: 0; margin: 0; padding: .35rem 0; font-family: var(--font-display); font-weight: 700; font-size: 1rem; line-height: 1.25; letter-spacing: -0.01em; }
+.toast__action {
+  flex: none; display: inline-flex; align-items: center; min-height: 2.3rem; padding: 0 1rem; border-radius: 999px;
+  background: var(--cream); color: var(--navy); font-family: var(--font-display); font-weight: 700; font-size: .92rem; text-decoration: none;
+  transition: background-color .2s;
+}
+.toast__action:hover { background: #fff; color: var(--navy); }
+.toast__close {
+  position: relative; flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; padding: 0; border: 0;
+  border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background-color .2s;
+}
+.toast__close:hover { background: color-mix(in srgb, var(--cream) 14%, transparent); }
+.toast__close > svg:not(.toast__ring) { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; }
+.toast__ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.toast__ring circle { fill: none; stroke-width: 2.2; }
+.toast__ring-track { stroke: color-mix(in srgb, var(--cream) 18%, transparent); }
+.toast__ring-bar { stroke: var(--toast-ring); stroke-dasharray: 100; stroke-linecap: round; }
+
+/* ------------------------------------------------------- Error feedback */
+.field.has-error input, .field.has-error textarea { animation: error-pulse .7s var(--ease); }
+.field-error:not(:empty) { animation: error-in .4s var(--ease) both; }
+.form-alert:not(:empty) { animation: error-in .4s var(--ease) both; }
+@keyframes error-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes error-pulse { 0% { box-shadow: 0 0 0 0 rgba(184, 21, 15, .45); } 100% { box-shadow: 0 0 0 10px rgba(184, 21, 15, 0); } }
+.is-error-flash { outline: 3px solid var(--red-deep) !important; outline-offset: 4px; }
+
+/* ------------------------------------------------------- Skeleton sheen */
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .55) 50%, transparent 80%);
+  animation: sheen 1.5s ease-in-out infinite;
+}
+@keyframes sheen { to { transform: translateX(100%); } }
+
+/* ------------------------------------------------------- Page transitions */
+/* Three kinds, chosen for each navigation in transitions.js:
+   photo   a recipe photo flies between the pages, rounded all the way; the old
+           page recedes and the new one rises into place
+   ink     the new page grows in a circle from the button you pressed, red rim first
+   liquid  a red wave crosses from the top right to the bottom left (reversed on Back)
+   The ink and liquid shapes depend on the window size, so transitions.js builds
+   and plays them; this block sets up everything else. */
+::view-transition-group(root) { background: var(--cream); }
+html.vt-ink::view-transition-group(root), html.vt-liquid::view-transition-group(root) { background: var(--red); }
+html.vt-ink::view-transition-old(root), html.vt-ink::view-transition-new(root),
+html.vt-liquid::view-transition-old(root), html.vt-liquid::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* The new page stays hidden until its shape starts growing, so it never flashes in whole */
+html.vt-ink::view-transition-new(root), html.vt-liquid::view-transition-new(root) { clip-path: inset(50%); }
+/* photo: the old page drops away at once, the photo flies alone for a beat,
+   then the new page rises in under it (the two pages barely overlap) */
+html.vt-photo::view-transition-old(root) { animation: vt-recede .2s cubic-bezier(.4, 0, 1, 1) both; }
+html.vt-photo::view-transition-new(root) { animation: vt-arrive .46s var(--ease) .17s both; }
+@keyframes vt-recede { to { opacity: 0; transform: scale(.98); } }
+@keyframes vt-arrive { from { opacity: 0; transform: translateY(26px); } }
+
+/* The header is the same on every page, so it stays put */
+.site-header { view-transition-name: site-header; }
+::view-transition-group(site-header) { animation: none; }
+::view-transition-old(site-header) { animation: none; opacity: 0; }
+::view-transition-new(site-header) { animation: none; }
+
+/* The flying photo. transitions.js animates its corners and shadow from one
+   page's photo to the other's, and when the photo shrinks back into a card it
+   keeps the big sharp picture until the photo has nearly landed. */
+::view-transition-group(recipe-media) { animation-duration: .6s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); z-index: 5; }
+::view-transition-image-pair(recipe-media) { overflow: clip; border-radius: var(--radius-l); }
+/* animation: none also drops the browser's own additive blend, which a crossfade
+   between two copies of the same photo needs to stay fully opaque */
+::view-transition-old(recipe-media), ::view-transition-new(recipe-media) { width: 100%; height: 100%; object-fit: cover; animation: none; mix-blend-mode: plus-lighter; }
+::view-transition-old(recipe-media) { opacity: 0; }
+/* A photo with nowhere to land (its card is off screen) fades with the page */
+html.vt-photo-lost::view-transition-old(recipe-media) { opacity: 1; mix-blend-mode: normal; animation: vt-recede .2s cubic-bezier(.4, 0, 1, 1) both; }
+
+/* Browsers without View Transitions get a quick fade-up for each new view */
+@supports not (view-transition-name: none) {
+  .view { animation: view-in .5s var(--ease) both; }
+  @keyframes view-in { from { opacity: 0; transform: translateY(14px); } }
+}
+
+/* ------------------------------------------------------- Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  /* Note: transitions are switched off rather than shortened. A tiny duration on
+     every element would make ALL properties transition (transition-property
+     defaults to "all"), which breaks layout measurements like the wordmark fit. */
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition: none !important; scroll-behavior: auto !important; }
+  .split .word__inner { transform: none !important; }
+  [data-reveal]:not(.split) { opacity: 1; transform: none; }
+  .marquee__track { animation: none !important; }
+  .skeleton::after { display: none; }
+  .collab { animation: none !important; }
+}

@@ -1,7 +1,7 @@
 node_modules/
 .env
-backend/data/
-backend/uploads/*
-!backend/uploads/.gitkeep
+source/data/
+source/uploads/*
+!source/uploads/.gitkeep
 *.log
 .DS_Store

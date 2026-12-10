@@ -1,0 +1,138 @@
+# Testing
+
+Two layers: **automated API tests** that run on every change, and a **manual test table** for
+the browser UI, responsiveness and accessibility.
+
+## 1. Automated tests
+
+`cd source && npm test`. This uses Node's built-in test runner (`node:test`) with `supertest`. Each test
+file gets a fresh, seeded **in-memory** SQLite database and a temporary upload folder, so tests never
+touch `data/dishmark.db`.
+
+72 tests in 6 files, all passing:
+
+| File | What it covers |
+|---|---|
+| `tests/auth.test.js` (8) | `/me` for guests; register validation (all fields at once, password policy); duplicate username 409 (case-insensitive); bcrypt hash stored; httpOnly + SameSite cookie; generic 401 on bad login; logout; tampered cookie ignored |
+| `tests/recipes.test.js` (22) | Card shape; Featured / Quickest / A–Z sorts; invalid sort 400; search by title and ingredient; `%` and SQL-injection strings are harmless; tag filter; pagination; favorites/mine need login; detail + `canEdit`; 400/404 ids; create needs login; server-side validation; unknown tag ids; create with tags; **Sharp pipeline** (3000px JPEG → 1600px WebP + 640×480 thumb, served with `image/webp`); fake image bytes rejected; GIF and over-size rejected; author/admin-only update (403 for others); old photo deleted on replace; delete cascades; admin-only featuring; `featured=1` filter; card ingredient preview skips group headings |
+| `tests/favorites-collections.test.js` (8) | Favorites need login; idempotent add/remove with correct counts; newest-first list; 404 for missing recipe; full collection CRUD incl. add/remove recipes; unique names per user (409); other users' collections return 404; validation |
+| `tests/security.test.js` (16) | The attack checklist in `docs/SECURITY.md`, one section per item: admin actions refused for guests and users; forged / unsigned / edited session cookies refused; the `.env.example` placeholder can never become the secret (production exits); `ADMIN_PASSWORD` replaces the sample admin password and production refuses it; other users' recipes 403 and collections 404; no secrets in any client file, HttpOnly cookie, no password data in answers; featured flag / author / counts / dates from the browser ignored; negative, zero, fractional, huge and non-numeric numbers 400; role at sign-up ignored (also via `__proto__`); usernames with `<` refused, other text stored as typed, CSP blocks inline scripts; 8 kinds of non-photos refused with nothing written; a 56-megapixel PNG bomb refused; a photo with hidden HTML re-encoded to a clean WebP; 15 path tricks for `.env` and server files; both `.gitignore` files; SQL injection in search, sort, tag, ids, log-in and names |
+| `tests/rate-limits.test.js` (7) | Limits switched on: account locks after 10 wrong passwords (even the right one waits); 30 log-ins per address; 10 sign-ups per address; 30 new items per account; 60 changes per account (other accounts unaffected); 10 password checks; 300 API requests per minute per address while pages still load |
+| `tests/admin-account-security.test.js` (11) | 401 vs 403 on admin routes; tag CRUD + duplicate + invalid characters; deleting a used tag; role change (immediate effect); self-role/self-delete blocked; user delete cascades; change display name/password (old password stops working); account delete needs password and cascades; last admin protected; cross-site POST blocked (403); malformed JSON 400; unknown API route 404 JSON; CSP + nosniff headers; SPA fallback; HTML input stored as text |
+
+## 2. Manual test cases
+
+Run against `npm start` with freshly seeded data (`npm run db:reset`). Browsers: Chrome (desktop
+1366×900 and a 360×780 mobile viewport). The **Result** column reflects the run on 27 Nov 2026.
+Re-run before submission and record your own results.
+
+| # | Area | Steps | Expected | Result |
+|---|---|---|---|---|
+| M1 | Gallery | Open `/` as a guest | 12 cards with title, time, servings, tags; featured first; no console errors | Pass |
+| M2 | Search | Type `soup` | Live results after a short pause: 2 recipes; URL updates to `?q=soup` | Pass |
+| M3 | Search, empty | Type `zzzz` | "No recipes match “zzzz”" with a **Clear search and filters** button | Pass |
+| M4 | Sort | Choose **Quickest** | Cards ordered 5 min → 45 min | Pass |
+| M5 | Tag filter | Tap **Vegetarian**, then **Quickest** | 10 recipes, all vegetarian, quickest first | Pass |
+| M6 | Guest favorite | Tap a ribbon while logged out | Toast "Log in to save favorites." with a Log in link; nothing saved | Pass |
+| M7 | Register validation | Submit the register form empty | Each field shows its own message; focus moves to the first error | Pass |
+| M8 | Login | Log in as `alice` / `Password123` | Redirect to gallery; nav shows Collections, New recipe, Alice Chan | Pass |
+| M9 | Wrong password | Log in with a wrong password | "Username or password is incorrect."; password selected | Pass |
+| M10 | Create, validation | **New recipe** → submit empty | Inline errors on Title, Cook time, Servings, Ingredients, Method | Pass |
+| M11 | Create, photo preview | Pick a 4032×3024 phone JPEG | Preview appears immediately (blob: URL) with file name and size | Pass |
+| M12 | Create, save | Fill the form and press **Add recipe** | Redirect to the new recipe; photo upright (EXIF rotation applied); "Recipe added." | Pass |
+| M13 | Wrong file type | Choose a .gif or a >8 MB file | Inline error under Photo; nothing uploaded | Pass |
+| M14 | Recipe page | Tick ingredients, tap steps | Ingredients strike through; steps show ✓; keyboard Enter/Space also toggles steps | Pass |
+| M15 | Favorite | Press **Save** on a recipe page, reload | Button stays "Saved" (yellow) after reload | Pass |
+| M16 | Favorites view | Gallery → **Favorites**, un-ribbon a card | Card disappears; count updates; empty state when none are left | Pass |
+| M17 | Collections | **Add to collection** → type "Brunch" → **Create** | New collection ticked; toast confirms; appears under Collections | Pass |
+| M18 | Collection manage | Open a collection → Edit name → Remove a recipe → Delete | Each action updates immediately; recipes themselves remain | Pass |
+| M19 | Edit | **Edit** → change title → **Save changes** | Title updated on the recipe page and in the gallery | Pass |
+| M20 | Permissions | As `bob`, open `/recipes/1/edit` (alice's) | "You can't edit this recipe" (no Edit/Delete buttons on the recipe page) | Pass |
+| M21 | Delete | **Delete** → confirm | Redirect to "Your recipes"; photo files removed from `uploads/` | Pass |
+| M22 | Account | Change display name; change password; log out and in with new password | All succeed with toasts; wrong current password shows an inline error | Pass |
+| M23 | Admin | As `admin`, add tag "Spicy", rename it, delete it; change bob's role | Lists update; duplicate tag name shows inline error | Pass |
+| M24 | Feature | As `admin`, open a recipe → **Feature** | "Featured" badge on its card; appears first under Featured sort | Pass |
+| M25 | Persistence | Stop the server (`Ctrl+C`), `npm start` again, reload | All created recipes, favorites and collections still there | |
+| M26 | 404 | Visit `/recipes/9999` and `/nope` | Friendly 404 page with a link home | Pass |
+| M27 | Responsive | 360 px width: gallery, recipe, form, menu | Single column, no horizontal scroll, menu button opens nav, Esc closes it | Pass (all views 360 px wide, no horizontal scroll) |
+| M28 | Keyboard | Tab through gallery and form | Visible focus ring on every control; skip link works; dialogs trap focus and close with Esc | Partly checked (skip link, "/" focuses search); finish manually |
+| M29 | Print | Recipe page → **Print** | Header and buttons hidden; ingredients and method side by side | |
+
+### Interaction layer (redesign, 27 Nov 2026; E17–E22 added in the second round)
+
+Checked in Chrome at 1440×900, 390×844 with touch emulation, and with "Reduce motion" emulated.
+
+| # | Area | Steps | Expected | Result |
+|---|---|---|---|---|
+| E1 | Cursor | Move the mouse over a card, the ribbon, the photo drop zone, a text field | Red arrow; "Open" / "Save" / "Upload" tags; normal I-beam in text fields; arrow turns navy on red | Pass |
+| E2 | Sauce trail | As a guest, move the mouse across the "Why DishMark" statement, then over the hero and the recipe grid | Red stroke follows and retracts inside the statement only, behind the words (text stays on top); no trail anywhere else | Pass (re-checked 27 Nov, second round) |
+| E3 | Hero | Hover the giant DISHMARK | Checkerboard appears inside the letters around the pointer | Pass |
+| E4 | Card | Hover a card | Tilts, glare + red edge light follow the pointer, ingredients slide up, title underline draws | Pass |
+| E5 | Tooltip | Hover a ribbon, then Tab to an icon button | Tooltip after a pause on hover, immediately on keyboard focus; Esc hides it | Pass |
+| E6 | Carousel | Next/previous, dots, ←/→ on the focused track; with the mouse: a slow short drag (about 12% of a panel), a quick flick, a small drag then hold still, and pulling right on the first panel | Every change glides (no instant jump); the short drag and the flick move on, the small drag eases back, the first panel gives a little and springs back; counter rolls, dots update, numbers drift (depth) | Pass (30 Nov, checked frame by frame) |
+| E7 | Grid ↔ List | Switch layout, hover list rows | Items slide to their new places; rows fill red; photo floats beside the pointer and leans with speed | Pass |
+| E8 | Page transitions | (a) Open a recipe from a card, then "All recipes"; (b) click Collections in the header, then the browser's Back; (c) click New recipe; (d) log in | (a) photo flies card → header and back with rounded corners both ways, old page drops away, new page rises in; (b) red wave top right → bottom left, then bottom left → top right on Back; (c, d) new page grows in a circle from the button pressed; header stays put; no blank frame | Pass (30 Nov, frame by frame at 1x and 2x pixel density) |
+| E9 | Dropdown | Open the account menu with the mouse and with ↓ / arrows / Esc | Animated open; focus moves through items; Esc returns focus to the button | Pass |
+| E10 | Drawer | Phone width: open the menu, swipe right / Esc / ✕ | Red drawer slides in, links stagger in, ≡ morphs to ✕; closes all three ways | Pass |
+| E11 | Modal | Add to collection (desktop and phone) | Scales in with blur; bottom sheet on phones; Esc and backdrop close with exit animation | Pass |
+| E12 | Success / error | Submit an empty form; then a valid one; save a favorite | Shake + red pulse + inline messages; button turns green with a tick; sauce-dot burst on save | Pass |
+| E13 | Toast | Log in; trigger several actions; hover a toast; swipe one | Pill toasts match the buttons (round badge, Inter Tight); errors are red; countdown ring around ✕ pauses on hover; max 3 stacked; swipe dismisses; others slide into the gap | Pass (30 Nov) |
+| E14 | Tabs / accordion | Account: switch tabs with mouse and ←/→; open/close the danger zone | Indicator slides; no scrollbar flashes under the tabs; panel slides in; accordion animates height, + morphs to − | Pass (30 Nov: strip is briefly 8 px wider than its box during the overshoot, no scrollbar shown) |
+| E15 | Reduced motion | Emulate "Reduce motion", reload, browse | No movement; all text visible; no trail, no magnet pull; everything still works | Pass |
+| E16 | Touch | Phone with touch emulation | No custom cursor, trail, tilt or magnets; drawer, sheet, swipe and ripples work; no sideways scroll | Pass |
+| E17 | Magnetic | Move the mouse next to "Browse recipes" (hero), then 60 px away | Pulls at most 6 px while the pointer is on or within 12 px of it; springs back when you move away; no other button moves | Pass (6 px at the edge, 0 px at 60 px) |
+| E18 | Back to the list | Scroll to Browse (04), open the 6th card; come back with (a) the browser's Back, (b) "All recipes", (c) "Find another recipe" | Each time the list is back where it was, with the card you opened in the same spot and keyboard focus on its link | Pass (card top 155 px before and after, guest and logged in) |
+| E19 | Back after "Show more" | With more than 12 recipes, press **Show more**, open a card from the second page, then "All recipes" | Both pages are loaded again and the card is in the same spot | Pass (16 recipes; card top 457 px before and after) |
+| E20 | Back without history | Open a recipe link directly (new tab), then "All recipes" | Lands on the Browse section (04), not the top of the home page | Pass |
+| E21 | Back after reload | Open a recipe from the list, reload the page, then "All recipes" | The list comes back where it was (restored after a full page load) | Pass |
+| E22 | Skip link | Press Tab on a fresh page, then Enter on "Skip to content" | Focus moves to the content; the page does not reload or re-render | Pass |
+| E23 | Collection dialog feedback | On a recipe, **Add to collection**, tick a collection, then press **Done** straight away | "Added to …" appears as a green status line inside the dialog; nothing covers **Done**, which closes the dialog at once (before this fix, a toast sat on top of **Done** for about 4 s) | Pass (28 Nov) |
+
+## 3. Security
+
+### Attack run against a live copy (30 Nov 2026)
+
+`source/tests/attack-live.mjs` attacked a server started the way the old setup steps said, with
+`.env` copied from `.env.example`. The same attacks were run before and after the fixes. To run it
+yourself, see the instructions at the top of the file (use a throwaway database; it takes about 7 minutes).
+
+| Area | Attacks | Before | After |
+|---|---|---|---|
+| /admin | Guest and user on every admin route; tags; featuring; cookie signed with the `.env.example` placeholder; unsigned cookie; cookie with the user id edited | **Placeholder-signed cookie got the admin user list (200)** | All refused (401/403) |
+| Changing ids | Alice edits/deletes Bob's recipe; reads, renames, fills, deletes Bob's collection; guest asks for favorites | Blocked | Blocked |
+| Secrets in the browser | Page + all 25 JS files searched; cookie flags; password data in answers; error messages | Nothing found | Nothing found |
+| Server-owned values | Featured flag, author, favorite count, dates sent on create and edit | Ignored | Ignored |
+| Numbers | −1, 0, 1.5, 1e9, text, 11-digit servings, page/limit/tag/id variants, lists instead of text | 400 | 400 |
+| Sign-up as admin | `role`, `isAdmin`, `user_id` at sign-up; `role` in profile edit | Ignored | Ignored |
+| Script in names | `<script>` username; CSP; JSON + nosniff | Blocked | Blocked |
+| Uploads | Text, HTML, SVG (two ways), GIF, program, 9 MB file, 256-megapixel PNG bomb, photo with hidden HTML | **Bomb accepted (201)** | Bomb refused; photo with hidden HTML stored as a clean WebP |
+| .env and server files | 14 path tricks (`/.env`, `/..%2f.env`, `/uploads/%2e%2e/…`, `/data/dishmark.db`…) | Nothing leaked (but a 500 + stack trace in the log) | Nothing leaked; 403/404 |
+| SQL injection | Search, sort, tag, ids, log-in with `' OR '1'='1` | No effect | No effect |
+| A hundred times | 100 favorite clicks; 100 new collections; 40 new recipes; 100 password guesses; 400 API calls; 20 sign-ups | **Collections and favorites all went through** | Stopped at #61, #31, #12, #11, #301, #7 |
+
+Result: 31/35 before, 39/39 after (four flood checks were split into separate ones).
+
+### Script in names, in a real browser
+
+An account named `<img src=x onerror=…>Eve` with a recipe titled `<script>…</script>Pie`, ingredients
+containing `onmouseover`/`onload` markup, a note with a `javascript:` link and a collection named
+`"><img src=x onerror=…>` was opened on the home grid, list view, search, recipe page, collections,
+a collection, the account page and the admin user list. The text appeared literally on every page;
+nothing ran, no element was injected and the browser reported no blocked scripts. Pass.
+
+### Other checks
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| S1 | `NODE_ENV=production` with the sample admin password | Server refuses to start and says to set `ADMIN_PASSWORD` | Pass |
+| S2 | `NODE_ENV=production` with the `.env.example` placeholder secret | Server refuses to start | Pass |
+| S3 | Production with `ADMIN_PASSWORD` set | `admin / Admin@2026` → 401; new password → 200; cookie is `Secure` | Pass |
+| S4 | Development server, opened from another address on the network | Connection refused; `localhost` works | Pass |
+| S5 | 11 wrong passwords on the log-in page | "Too many wrong passwords for this account. Wait a few minutes and try again." | Pass |
+| S6 | Full browser click-through (`reg.py`) with limits on | No 429s in normal use | Pass |
+
+## 4. Known bugs / notes
+
+- The browser console shows a network 404 when you open a deleted recipe's link. That is the expected
+  API response behind the 404 page, not a script error.
+- "Keep screen on" only appears in browsers that support the Screen Wake Lock API (Chrome, Edge, Safari 16.4+).

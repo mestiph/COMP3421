@@ -19,7 +19,7 @@ production), set by register/login.
 | 404 | `NOT_FOUND` | Record or route doesn't exist (also used for other users' collections) |
 | 409 | `CONFLICT` | Duplicate username/tag/collection name, or a forbidden self-action |
 | 413 | `TOO_LARGE` | JSON body over 50 KB |
-| 429 | `TOO_MANY_REQUESTS` | More than 30 login/register attempts in 15 minutes from one IP |
+| 429 | `TOO_MANY_REQUESTS` | A limit on repeated actions was reached (wrong passwords, sign-ups, new items, changes, requests per minute). The limits are listed in `docs/SECURITY.md` |
 | 500 | `SERVER_ERROR` | Unexpected error (details logged on the server, never sent to the client) |
 
 Access: **Public** = anyone; **User** = logged in; **Owner** = the recipe's author or an admin; **Admin** = role `admin`.

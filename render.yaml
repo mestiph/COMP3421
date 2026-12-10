@@ -1,0 +1,29 @@
+# Render Blueprint for DishMark. See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: dishmark
+    runtime: node
+    rootDir: source
+    plan: starter            # persistent disks need a paid instance
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD     # replaces the public sample admin password; Render asks for it
+        sync: false
+      - key: DB_PATH
+        value: /var/data/dishmark.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: TRUST_PROXY
+        value: "true"
+      - key: NODE_VERSION
+        value: "22"
+    disk:
+      name: dishmark-data
+      mountPath: /var/data
+      sizeGB: 1

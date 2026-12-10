@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DishMark — bookmark, organise and cook your favourite recipes.">
+  <meta name="theme-color" content="#EFEAE0">
+  <title>DishMark</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/effects.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="wordmark" href="/" aria-label="DishMark home">
+        <svg class="wordmark__ribbon" viewBox="0 0 16 24" aria-hidden="true"><path d="M1 0h14v23l-7-5.5L1 23z"/></svg>
+        <span>DishMark</span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <!-- Rendered by js/components/header.js based on login state -->
+      </nav>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-haspopup="dialog" aria-label="Open menu">
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="site-main" tabindex="-1">
+    <noscript><p class="notice">DishMark needs JavaScript turned on to work.</p></noscript>
+  </main>
+
+  <footer class="site-footer" data-surface="dark">
+    <div class="wrap footer__top">
+      <p class="footer__line">From the first chop to the <em>last bite.</em></p>
+      <a class="btn btn--red" href="/recipes/new" data-magnetic>Add a recipe<span class="btn__icon" aria-hidden="true"><span class="btn__glyph"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg></span><span class="btn__glyph btn__glyph--next"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg></span></span></a>
+    </div>
+    <div class="wrap footer__bottom">
+      <span class="label">DishMark / COMP3421 / 2026</span>
+      <span class="footer__note">All recipes and accounts are sample data.</span>
+    </div>
+  </footer>
+
+  <div class="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
