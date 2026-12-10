@@ -1,7 +1,7 @@
 // Custom cursor: a red "multiplayer" arrow (like the design-tool cursors in the
 // reference) that leans into the direction you move, plus a name-tag label on
 // things you can act on ("Open", "Save", "Drag", "Upload").
-// Mouse/trackpad only; touch screens and text fields keep the system cursor.
+// Mouse/trackpad only. Text fields and native scroll controls use the system cursor.
 import { finePointer, reduceMotion, clamp, lerp } from '../motion.js';
 
 export function initCursor() {
@@ -58,6 +58,7 @@ export function initCursor() {
 
   function updateState(t) {
     if (!t || !t.closest) return;
+    cur.classList.toggle('is-native', !!t.closest('[data-native-cursor]'));
     cur.classList.toggle('is-text', !!t.closest(TEXT));
     const tagged = t.closest('[data-cursor]');
     const text = tagged ? tagged.dataset.cursor : '';

@@ -210,7 +210,7 @@ export async function render({ main, query }) {
           </div>
         </div>
         <div class="tag-filters" data-tag-filters hidden>
-          <div class="tag-filter" role="group" aria-label="Filter by tag" data-tags></div>
+          <div class="tag-filter" role="group" aria-label="Filter by tag" data-tags data-native-cursor></div>
           <details class="tag-filter__mobile">
             <summary class="btn tag-filter__trigger">
               <span class="visually-hidden">Filter by tag. </span><span data-tag-label>All tags</span>
