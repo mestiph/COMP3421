@@ -2,6 +2,8 @@
 import { html, ribbonSvg, formatMinutes, pad2, toast } from '../dom.js';
 import { api } from '../api.js';
 import { session } from '../state.js';
+import { rememberSave } from '../journey.mjs';
+import { navigate } from '../router.js';
 import { burst } from '../motion.js';
 import { refreshTooltip } from './tooltip.js';
 import { recipeMedia } from './recipeMedia.js';
@@ -69,10 +71,9 @@ export const loadingCards = (n = 6) =>
 // null if nothing changed (guest, or the request failed and was rolled back).
 export async function toggleFavorite(button, recipeId, title) {
   if (!session.isLoggedIn) {
-    toast('Log in to save favorites.', {
-      type: 'info',
-      action: { href: `/login?next=${encodeURIComponent(location.pathname + location.search)}`, label: 'Log in' },
-    });
+    const next = location.pathname + location.search + location.hash;
+    rememberSave(recipeId, next);
+    navigate('/login?next=' + encodeURIComponent(next));
     return null;
   }
   const was = button.getAttribute('aria-pressed') === 'true';
@@ -109,7 +110,7 @@ function applyState(button, on, title) {
     }
   } else {
     const text = button.querySelector('[data-label]');
-    if (text) text.textContent = on ? 'Saved' : 'Save';
+    if (text) text.textContent = on ? 'Saved' : 'Save recipe';
   }
 }
 

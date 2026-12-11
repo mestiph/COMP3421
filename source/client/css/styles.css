@@ -464,7 +464,11 @@ em { font-style: italic; }
   border: 0; border-radius: 999px; background: transparent; color: var(--navy-2); cursor: grab;
   --tag-scroll-thumb: 28px;
 }
-.tag-filter__scrollbar:is(:hover, :focus-visible, .is-dragging) {
+.resume-cooking, [data-progress], .save-retry { margin-block: 1rem; }
+.save-retry { display: flex; align-items: center; gap: 1rem; }
+
+input.tag-filter__scrollbar:is(:hover, :focus-visible, .is-dragging) {
+  box-shadow: 0 0 0 2px var(--cream), 0 0 0 5px var(--focus);
   outline: 3px solid var(--focus); outline-offset: 3px;
 }
 .tag-filter__scrollbar:is(:active, .is-dragging) { color: var(--red-deep); cursor: grabbing; }

@@ -3,5 +3,7 @@ node_modules/
 source/data/
 source/uploads/*
 !source/uploads/.gitkeep
+source/playwright-report/
+source/test-results/
 *.log
 .DS_Store

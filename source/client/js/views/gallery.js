@@ -2,6 +2,7 @@
 import { $, $$, html, render as paint, icons, btnIcon, plural, pad2, debounce, formatMinutes } from '../dom.js';
 import { api } from '../api.js';
 import { session, tagStore } from '../state.js';
+import { latestProgress } from '../journey.mjs';
 import { setQuery } from '../router.js';
 import { recipeCard, indexRow, previewMedia, loadingCards, bindFavoriteToggles } from '../components/card.js';
 import { segmented, initSegmented } from '../components/segmented.js';
@@ -28,9 +29,9 @@ function hero(deep) {
         <span class="giant giant--checker">DishMark</span>
       </div>
       <div class="hero__bottom">
-        <h1 class="${deep ? '' : 'page-title '}hero__title" tabindex="-1" data-hero-title>Find recipes. <em>Save your favorites.</em></h1>
+        <h1 class="${deep ? '' : 'page-title '}hero__title" tabindex="-1" data-hero-title>Find recipes, save your favorites, and <em>pick up where you left off while cooking.</em></h1>
         <div class="hero__aside">
-          <p>DishMark is a recipe library you can search by dish or ingredient. Create an account to save favorites, organize them into collections, and share recipes of your own.</p>
+          <p>Search by dish or ingredient. Keep recipes you love in a collection of your own.</p>
           <div class="hero__ctas">
             <a class="btn btn--cream" href="#recipes" data-scroll-to data-magnetic>Browse recipes${btnIcon('arrowDown')}</a>
             <a class="btn btn--ghost-cream" href="/register">Create account</a>
@@ -161,6 +162,7 @@ function initIndexPreview(view, grid, recipeOf) {
 
 // ---------------------------------------------------------------- view
 export async function render({ main, query }) {
+  const resume = latestProgress(session.user);
   const loggedIn = session.isLoggedIn;
   const state = {
     q: (query.q || '').slice(0, 100),
@@ -194,6 +196,7 @@ export async function render({ main, query }) {
             : html`<h2 id="results-title" class="section-title${deep ? ' page-title' : ''}" tabindex="-1" data-results-title>${titleFor()}</h2>`}
           ${loggedIn ? html`<a class="btn btn--primary" href="/recipes/new">New recipe${btnIcon('plus')}</a>` : ''}
         </div>
+        ${resume ? html`<p class="resume-cooking"><a class="btn btn--secondary" href="/recipes/${resume.id}">Continue cooking · ${resume.title}</a></p>` : ''}
         <div class="toolbar">
           <form class="search${state.q ? ' has-value' : ''}" role="search" data-search>
             <label for="search-input" class="visually-hidden">Search recipes by name or ingredient</label>

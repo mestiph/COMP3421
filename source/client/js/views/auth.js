@@ -2,6 +2,7 @@
 // statement, and the form.
 import { $, html, render as paint, btnIcon, showFieldErrors, clearFieldErrors, clearErrorsOnInput, setBusy, toast, passwordToggle } from '../dom.js';
 import { api } from '../api.js';
+import { pendingSave, clearSave } from '../journey.mjs';
 import { session } from '../state.js';
 import { initAccordions } from '../components/accordion.js';
 import { splitWords } from '../motion.js';
@@ -21,6 +22,35 @@ const artPanel = (num, big, accent) => html`<div class="auth__art" data-surface=
   <p class="label">${num}</p>
   <p class="auth__big" aria-hidden="true">${big} <em>${accent}</em></p>
 </div>`;
+
+async function returnFromAuth(next, navigate) {
+  const intent = pendingSave(next);
+  clearSave();
+  if (!intent) return navigate(next, { replace: true });
+  const save = () => api.favorite(intent.id);
+  try {
+    await save();
+    toast('Saved to favorites.');
+    return navigate(next, { replace: true });
+  } catch {
+    await navigate(next, { replace: true });
+    const view = document.querySelector('#main .view');
+    if (!view || location.pathname !== new URL(next, location.origin).pathname) return;
+    const banner = document.createElement('div');
+    banner.className = 'wrap save-retry';
+    paint(banner, html`<p role="alert">Your recipe could not be saved.</p><button class="btn btn--secondary">Retry save</button>`);
+    view.prepend(banner);
+    const retry = banner.querySelector('button');
+    retry.focus();
+    retry.onclick = async () => {
+      retry.disabled = true;
+      try {
+        await save();
+        if (banner.isConnected) { toast('Saved to favorites.'); navigate(next, { replace: true }); }
+      } catch { retry.disabled = false; retry.focus(); }
+    };
+  }
+}
 
 function afterRender(main) {
   splitWords($('.page-title', main), { delay: 80 }).classList.add('is-in');
@@ -42,7 +72,8 @@ export function renderLogin({ main, query, navigate }) {
           ${field('password', 'Password', html`type="password" autocomplete="current-password" required maxlength="72"`)}
           <button class="btn btn--red btn--block" type="submit">Log in${btnIcon('arrow')}</button>
         </form>
-        <p class="auth__switch">New to DishMark? <a href="/register${next !== '/' ? `?next=${encodeURIComponent(next)}` : ''}">Create an account</a></p>
+        ${pendingSave(next) ? html`<p><a href="${next}">Cancel and return to recipes</a></p>` : ''}
+        <p class="auth__switch">New to DishMark? <a href="/register${query.next ? `?next=${encodeURIComponent(next)}` : ''}">Create an account</a></p>
         <details class="accordion accordion--soft">
           <summary><span>Sample accounts for testing</span><span class="acc-icon" aria-hidden="true"></span></summary>
           <div class="accordion__content">
@@ -76,7 +107,7 @@ export function renderLogin({ main, query, navigate }) {
       const { user } = await api.login({ username, password });
       session.set(user, { quiet: true });   // the header updates with the next page
       toast(`Welcome back, ${user.displayName}.`);
-      navigate(next, { replace: true });
+      await returnFromAuth(next, navigate);
     } catch (err) {
       setBusy(btn, false);
       showFieldErrors(form, err.fields, err.message);
@@ -101,7 +132,8 @@ export function renderRegister({ main, query, navigate }) {
           ${field('confirm', 'Confirm password', html`type="password" autocomplete="new-password" required maxlength="72"`)}
           <button class="btn btn--red btn--block" type="submit">Create account${btnIcon('arrowUpRight')}</button>
         </form>
-        <p class="auth__switch">Already have an account? <a href="/login${next !== '/' ? `?next=${encodeURIComponent(next)}` : ''}">Log in</a></p>
+        ${pendingSave(next) ? html`<p><a href="${next}">Cancel and return to recipes</a></p>` : ''}
+        <p class="auth__switch">Already have an account? <a href="/login${query.next ? `?next=${encodeURIComponent(next)}` : ''}">Log in</a></p>
       </div>
     </div>
   </div>`);
@@ -127,7 +159,7 @@ export function renderRegister({ main, query, navigate }) {
       const { user } = await api.register(body);
       session.set(user, { quiet: true });   // the header updates with the next page
       toast(`Welcome to DishMark, ${user.displayName}.`);
-      navigate(next, { replace: true });
+      await returnFromAuth(next, navigate);
     } catch (err) {
       setBusy(btn, false);
       showFieldErrors(form, err.fields, err.message);

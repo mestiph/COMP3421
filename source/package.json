@@ -13,7 +13,10 @@
     "dev": "node --watch server/server.js",
     "db:init": "node database/init-db.js",
     "db:reset": "node database/init-db.js --reset",
-    "test": "node --test --test-concurrency=1"
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:ui": "playwright test --ui",
+    "test:e2e": "playwright test",
+    "test:report": "playwright show-report"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -29,6 +32,7 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "supertest": "^7.3.2"
   }
 }

@@ -1,7 +1,34 @@
 # Testing
 
-Two layers: **automated API tests** that run on every change, and a **manual test table** for
-the browser UI, responsiveness and accessibility.
+Use the Node suite for API and local state checks, the Playwright suite for the visible journeys, and the manual checks below for exploratory review.
+
+## Visual acceptance suite
+
+Run these commands from `source` after `npm ci`. On Windows the suite uses a standard installation of Chrome when available. Otherwise install the Playwright browser with `npx playwright install chromium`.
+
+| Command | What you can inspect |
+|---|---|
+| `npm run test:ui` | Choose a case by ID, run it and inspect each action and DOM snapshot. |
+| `npm run test:e2e` | Run all 16 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:report` | Open the latest HTML report. Select a case and expand Attachments to see the named screenshots, including passing states. Failed cases also include a trace. |
+| `npm run test:e2e -- --headed -g "V03\|V05"` | Watch navigation and both scrollbar drags in Chrome. A filtered run replaces the report, so rerun the full suite afterward to restore all results. |
+
+| ID | Implemented browser check | Visible evidence |
+|---|---|---|
+| V01 | Guest introduction and Browse recipes | Hero and gallery |
+| V02 | Sign in, reload and stay at the top on laptop and phone | First viewport |
+| V03 | Search, tag, sort, open and go Back | Restored results and Chrome Performance trace JSON |
+| V04 | Open tag list and select Gluten-Free at 320px and 390px | Open and selected states |
+| V05 | Drag the overflowing tag rail twice, clicking elsewhere in between | Both held states with the cursor hidden |
+| V06 | Save from a card or detail after a failed password attempt | Saved origin and Favorites |
+| V07 | Cancel sign-in, then simulate a failed save and retry | Failure and successful recovery |
+| V08 | Discover, save, open Favorites, cook, refresh and resume on laptop and phone | Resume link and restored checklist |
+| V09 | Switch accounts, finish the newest recipe, reset the previous one | Reset confirmation |
+| V10 | Save, collect and remove from collection | Collection before and after removal, plus Favorites |
+| V11 | Traverse filters and checklist by keyboard with reduced motion | Checked step and keyboard focus |
+| V12 | Clear an empty search and retry a failed gallery request | Empty, failed and recovered states |
+
+**Demo rehearsal.** Open V08 at each width in the interactive runner. Follow the same recipe from the guest gallery to the saved member view and through a reload while cooking. Use V05 in headed mode to inspect continuous pointer movement. Import V03's JSON attachment into Chrome DevTools Performance to inspect the actual navigation recording.
 
 ## 1. Automated tests
 
@@ -9,7 +36,7 @@ the browser UI, responsiveness and accessibility.
 file gets a fresh, seeded **in-memory** SQLite database and a temporary upload folder, so tests never
 touch `data/dishmark.db`.
 
-72 tests in 6 files, all passing:
+The suite includes 72 API checks and three client-state tests. The client tests cover cancelled and expired save requests, account isolation, changed recipes and malformed storage. The API coverage is summarized below.
 
 | File | What it covers |
 |---|---|

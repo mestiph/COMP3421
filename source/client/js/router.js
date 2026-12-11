@@ -11,6 +11,7 @@
 // sat on screen, so going Back puts that recipe exactly where it was, even if the
 // page above it changed height. Links marked data-back (the recipe page's
 // "All recipes") use history.back() when they lead to the page you came from.
+import { clearSave } from './journey.mjs';
 import { session } from './state.js';
 import { $, render, html } from './dom.js';
 import { reduceMotion, wait } from './motion.js';
@@ -171,6 +172,7 @@ async function resolve({ initial = false, pop = false } = {}) {
   main.className = 'view';
   const fromPath = currentPath;
   const path = location.pathname;
+  if (path !== '/login' && path !== '/register') clearSave();
   const query = Object.fromEntries(new URLSearchParams(location.search));
   const hash = location.hash.slice(1);
   const restoring = pop || (initial && cameBackFromHistory());

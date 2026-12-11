@@ -4,6 +4,30 @@ DishMark's visual style is adapted from a reference video of a motion-heavy agen
 studio reel). That site is a long scrolling page, and DishMark is an app, so each idea was translated
 into something with a job in the app rather than copied as decoration.
 
+## Product direction and submission milestone
+
+A visitor finds something worth making, saves it, and returns to cook. The submission demo follows one recipe through all three stages on a laptop and phone. A feature earns priority when it removes an interruption in that journey.
+
+| Screen | Primary task | Design and acceptance criteria |
+|---|---|---|
+| Guest home | Understand DishMark and explore | Introduce finding, saving, and resuming in the headline. Browse recipes jumps to the searchable gallery. The featured carousel uses the bundled recipe photos. |
+| Member home | Choose or resume a dish | Open at the gallery with the first result in view. Show one Continue cooking link with the latest unfinished recipe title above the filters. |
+| Discovery | Narrow the choices | Keep query, tag, sort and layout together. Use the styled mobile tag list below 640px and the scrollable rail above it. Back restores the selected filters and the position of the opened card. |
+| Recipe | Save now or cook | Place Save recipe by the title. Show checked ingredients, completed steps and their count. Finish clears this recipe. Reset asks for confirmation. |
+| Personal library | Find a saved dish | Saving requires one action and no collection choice. Removing a dish from a collection preserves its favorite status. |
+
+### Continuity and recovery
+
+A guest save records the recipe and return location in the current tab for 30 minutes. Sign-in and registration both complete the save through the existing idempotent favorites endpoint. An incorrect password preserves the request. Leaving the authentication flow cancels it. A failed save after authentication returns the cook to the original screen with a retry button.
+
+Cooking progress is local to the browser. Entries are keyed by recipe and account, with a separate guest namespace. Each checklist change records the checked indices and the interaction time. Reopening a recipe compares its ingredients and method against the stored text before applying any checks. Finishing, resetting or unchecking everything removes the entry and exposes the next unfinished recipe on the gallery.
+
+### Presentation and priorities
+
+Use the existing cream, navy and chili-red palette, outlined controls, and readable text labels. Hover highlights interactive controls, keyboard focus gets an outline, selected controls retain their filled treatment, and the tag scrollbar stays highlighted while held. The custom cursor reappears after release. Reduced-motion navigation swaps screens directly.
+
+The release gate is the complete discover–save–cook journey on both viewports, supported by the [visual acceptance suite](TESTING.md). Cross-device progress and meal planning are candidates for a later release. The before-change screenshots provide comparison points for [guest](baseline/guest.png), [member](baseline/member.png), and [mobile](baseline/mobile.png) layouts.
+
 ## 1. From the reference to DishMark
 
 | In the reference | In DishMark | Where |

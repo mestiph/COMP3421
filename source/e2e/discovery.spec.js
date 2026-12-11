@@ -1,0 +1,147 @@
+const { test, expect, capture, member, submitLogin } = require('./fixtures');
+
+test('V01 · Guests discover the recipe gallery', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toContainText('pick up where you left off');
+  await capture(page, 'Guest introduction');
+  await page.getByRole('link', { name: 'Browse recipes', exact: true }).click();
+  await expect(page.locator('[data-grid] .card').first()).toBeInViewport();
+  await capture(page, 'Browse recipes');
+});
+
+for (const width of [1280, 390]) {
+  test('V02 · Member home at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/login');
+    await submitLogin(page);
+    await expect(page.locator('.results--home')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.hero')).toHaveCount(0);
+    await expect(page.locator('.card').first()).toBeInViewport();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await capture(page, 'First viewport');
+  });
+}
+
+test('V03 · Back restores filtered results and position', async ({ page, context }) => {
+  await member(page);
+  await page.goto('/');
+  await page.locator('#search-input').fill('tomato');
+  await expect(page).toHaveURL(/q=tomato/);
+  await page.locator('[data-tags] [data-tag="1"]').click();
+  await page.locator('[name=sort][value=quickest]').check();
+  const card = page.locator('[data-grid] a[href="/recipes/1"]');
+  await expect(page.locator('[data-grid]')).toHaveAttribute('aria-busy','false');
+  await card.scrollIntoViewIfNeeded();
+  const before = await card.boundingBox();
+  const profiler = await context.newCDPSession(page);
+  const events = [];
+  profiler.on('Tracing.dataCollected', batch => events.push(...batch.value));
+  await profiler.send('Tracing.start', { categories: 'devtools.timeline,blink.user_timing', transferMode: 'ReportEvents' });
+  await card.click();
+  await expect(page.locator('.recipe-title')).toBeVisible();
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
+  const finished = new Promise(resolve => profiler.once('Tracing.tracingComplete', resolve));
+  await profiler.send('Tracing.end');
+  await finished;
+  await profiler.detach();
+  await test.info().attach('Transition profile.json', { body: JSON.stringify({ traceEvents: events }), contentType: 'application/json' });
+  await page.goBack();
+  await expect(page.locator('#search-input')).toHaveValue('tomato');
+  await expect(page.locator('[name=sort][value=quickest]')).toBeChecked();
+  await expect(page.locator('[data-tags] [data-tag="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => Math.abs((await card.boundingBox()).y - before.y)).toBeLessThan(10);
+  await capture(page, 'Restored results');
+});
+
+for (const width of [320,390]) {
+  test('V04 · Mobile tag labels at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await member(page);
+    await page.goto('/');
+    await page.locator('.tag-filter__trigger').click();
+    const tag = page.locator('[data-mobile-tags] [data-tag="8"]');
+    await expect(tag).toContainText('Gluten-Free');
+    expect(await tag.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    await capture(page, 'Open tag list');
+    await tag.click();
+    await expect(page.locator('[data-tag-label]')).toHaveText('Gluten-Free');
+    await expect(page.locator('.card__tags').first()).toContainText('Gluten-Free');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await capture(page, 'Selected tag');
+  });
+}
+
+test('V05 · Scrollbar highlights on consecutive drags', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await member(page);
+  await page.goto('/');
+  const bar = page.locator('[data-tag-scrollbar]');
+  await expect(bar).toBeVisible();
+  const { x,y,width,height } = await bar.boundingBox();
+  for (const pass of [1,2]) {
+    const start = pass === 1 ? 10 : width - 10;
+    await page.mouse.move(x + start, y + height/2);
+    await page.mouse.down();
+    const from = await bar.inputValue();
+    await page.mouse.move(x + (pass === 1 ? width - 10 : 10), y + height/2);
+    await expect(bar).not.toHaveValue(from);
+    await expect(bar).toHaveCSS('outline-style', 'solid');
+    await expect(page.locator('.cursor')).toHaveClass(/is-held/);
+    await capture(page, 'Drag ' + pass + ' held');
+    await page.mouse.move(x + 40, y + 35);
+    await page.mouse.up();
+    await expect(page.locator('.cursor')).not.toHaveClass(/is-held|is-hidden/);
+    await page.locator('#results-title').click();
+  }
+});
+
+test('V11 · Keyboard filtering and reduced-motion cooking', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await member(page);
+  await page.goto('/');
+  async function tabTo(selector) {
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press('Tab');
+      if (await page.evaluate(s => document.activeElement.matches(s), selector)) return;
+    }
+    throw Error('Tab order did not reach ' + selector);
+  }
+  await tabTo('.tag-filter__trigger');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tag-filter__trigger')).toBeFocused();
+  await expect(page.locator('.tag-filter__trigger')).toHaveCSS('outline-style','solid');
+  await page.keyboard.press('Enter');
+  await tabTo('[data-mobile-tags] [data-tag="5"]');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-tag-label]')).toHaveText('Breakfast');
+  await tabTo('.card__link');
+  await page.keyboard.press('Enter');
+  await tabTo('#ing-0');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#ing-0')).toBeChecked();
+  await tabTo('.step');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.step').first()).toHaveAttribute('aria-checked','true');
+  await capture(page,'Keyboard checklist');
+});
+
+test('V12 · Empty search and failed load recover', async ({ page }) => {
+  await member(page);
+  await page.goto('/');
+  await page.locator('#search-input').fill('zzunlikelyrecipe');
+  await expect(page.locator('[data-clear]')).toBeVisible();
+  await capture(page,'Empty results');
+  await page.locator('[data-clear]').click();
+  await expect(page.locator('.card').first()).toBeVisible();
+  await page.route('**/api/recipes?*', route => route.abort(), { times: 1 });
+  await page.locator('[name=sort][value=quickest]').check();
+  await expect(page.locator('[data-retry]')).toBeVisible();
+  await capture(page,'Load failed');
+  await page.locator('[data-retry]').click();
+  await expect(page.locator('.card').first()).toBeVisible();
+  await capture(page,'Recovered results');
+});

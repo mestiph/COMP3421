@@ -4,6 +4,7 @@
 // keep-screen-on, print).
 import { $, html, render as paint, icons, btnIcon, formatDate, initials, pad2, toast, confirmDialog, setBusy } from '../dom.js';
 import { api } from '../api.js';
+import { progressFor, saveProgress, forgetProgress } from '../journey.mjs';
 import { session } from '../state.js';
 import { toggleFavorite } from '../components/card.js';
 import { recipeMedia } from '../components/recipeMedia.js';
@@ -58,6 +59,7 @@ export async function render({ main, params, navigate }) {
     ({ recipe } = await api.recipe(params.id));
   } catch (err) {
     clearTimeout(skelTimer);
+    if (err.status === 404) forgetProgress(session.user, params.id);
     if (err.status === 404) return notFoundView(main, 'That recipe doesn’t exist, or it was deleted.');
     throw err;
   }
@@ -87,7 +89,7 @@ export async function render({ main, params, navigate }) {
 
             <div class="action-row">
               <button type="button" class="btn btn--secondary fav-btn" data-fav aria-pressed="${recipe.isFavorite}">
-                ${icons.saveMorph}<span data-label>${recipe.isFavorite ? 'Saved' : 'Save'}</span>
+                ${icons.saveMorph}<span data-label>${recipe.isFavorite ? 'Saved' : 'Save recipe'}</span>
               </button>
               ${session.isLoggedIn ? html`<button type="button" class="btn btn--secondary" data-collect>${icons.folder}Add to collection</button>` : ''}
               ${recipe.canEdit ? html`
@@ -125,6 +127,13 @@ export async function render({ main, params, navigate }) {
               <h2 id="method-title">Method</h2>
               <p class="label">${pad2(steps.length)} ${steps.length === 1 ? 'step' : 'steps'}</p>
             </div>
+            <div data-progress hidden>
+              <p data-step-count aria-live="polite"></p>
+              <div class="action-row">
+                <button class="btn btn--primary" data-finish>Finish cooking</button>
+                <button class="btn btn--secondary" data-reset>Reset progress</button>
+              </div>
+            </div>
             <ol class="steps">
               ${steps.map((s, i) => html`<li class="step" role="checkbox" aria-checked="false" tabindex="0">
                 <span class="step__num" aria-hidden="true"><span>${pad2(i + 1)}</span><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
@@ -155,15 +164,41 @@ export async function render({ main, params, navigate }) {
   // ---- Ingredient progress ----
   const ingBoxes = [...main.querySelectorAll('.ingredients input[type="checkbox"]')];
   const ingCount = $('[data-ing-count]', main);
-  main.addEventListener('change', (e) => {
-    if (!e.target.closest('.ingredients')) return;
+  const stepBoxes = [...main.querySelectorAll('.step')];
+  const owner = session.user;
+  const saved = progressFor(owner, recipe);
+  ingBoxes.forEach((box, i) => { box.checked = saved?.ingredients.includes(i) ?? false; });
+  stepBoxes.forEach((box, i) => box.setAttribute('aria-checked', String(saved?.steps.includes(i) ?? false)));
+  function updateProgress(persist) {
+    const ingredients = ingBoxes.flatMap((box, i) => box.checked ? [i] : []);
+    const completed = stepBoxes.flatMap((box, i) => box.getAttribute('aria-checked') === 'true' ? [i] : []);
+    if (persist) saveProgress(owner, recipe, ingredients, completed);
+    $('[data-progress]', main).hidden = !(ingredients.length || completed.length);
+    $('[data-step-count]', main).textContent = `${completed.length} of ${stepBoxes.length} steps complete`;
     const done = ingBoxes.filter((b) => b.checked).length;
     ingCount.textContent = done ? `${done} of ${ingBoxes.length} ready` : 'Tick as you go';
-    if (done === ingBoxes.length && done > 0) toast('Everything is ready. Time to cook.');
+  }
+  updateProgress(false);
+  function clearProgress() {
+    ingBoxes.forEach(box => { box.checked = false; });
+    stepBoxes.forEach(box => box.setAttribute('aria-checked', 'false'));
+    updateProgress(true);
+  }
+  $('[data-reset]', main).onclick = async () => {
+    if (await confirmDialog({ title: 'Reset cooking progress?', message: 'Clear the ingredients and steps checked for this recipe?', confirmLabel: 'Reset progress' })) clearProgress();
+  };
+  $('[data-finish]', main).onclick = () => { clearProgress(); toast('Finished cooking. Enjoy your meal!'); };
+  main.addEventListener('change', (e) => {
+    if (!e.target.closest('.ingredients')) return;
+    updateProgress(true);
+    if (ingBoxes.every(box => box.checked)) toast('Everything is ready. Time to cook.');
   });
 
   // ---- Step toggling (click, Enter or Space) ----
-  const toggleStep = (el) => el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true'));
+  const toggleStep = (el) => {
+    el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true'));
+    updateProgress(true);
+  };
   main.addEventListener('click', (e) => { const s = e.target.closest('.step'); if (s) toggleStep(s); });
   main.addEventListener('keydown', (e) => {
     const s = e.target.closest('.step');
