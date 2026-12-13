@@ -260,12 +260,10 @@ dialog.modal.is-closing::backdrop { animation: fade-out .26s ease both; }
 /* ------------------------------------------------------- Page transitions */
 html.vt-active { --vt-enter-offset: 6px; --vt-photo-duration: .28s; }
 html.vt-back { --vt-enter-offset: -6px; }
-html.vt-active::view-transition-group(root) { animation: none; background: var(--cream); }
+html.vt-active::view-transition-group(root) { animation: none; background: var(--navy); }
 html.vt-active::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 html.vt-active::view-transition-new(root) { animation: vt-arrive .18s var(--ease) backwards; mix-blend-mode: normal; }
-.view--enter { animation: view-fade .18s var(--ease) backwards; }
 @keyframes vt-arrive { from { opacity: 0; transform: translateY(var(--vt-enter-offset, 6px)); } }
-@keyframes view-fade { from { opacity: 0; } }
 
 /* The header is the same on every page, so it stays put */
 .site-header { view-transition-name: site-header; }

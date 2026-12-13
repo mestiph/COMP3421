@@ -38,6 +38,31 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('V17 · Login opens without a screen-wide animation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await expect(page.locator('.card').first()).toBeVisible();
+  const arrival = await page.locator('#site-nav').getByRole('link', { name: 'Log in' }).evaluate(link => {
+    return new Promise(resolve => {
+      const observer = new MutationObserver(() => {
+        const view = document.querySelector('#main > .view');
+        if (location.pathname !== '/login' || !view?.querySelector('#a-username')) return;
+        observer.disconnect();
+        resolve({
+          opacity: getComputedStyle(view).opacity,
+          overlay: getComputedStyle(view, '::after').content,
+          animations: view.getAnimations({ subtree: true }).length,
+        });
+      });
+      observer.observe(document.querySelector('#main'), { childList: true, subtree: true });
+      link.click();
+    });
+  });
+  expect(arrival).toEqual({ opacity: '1', overlay: 'none', animations: 0 });
+  await expect(page.getByLabel('Username')).toBeVisible();
+  await capture(page, 'Login form after a direct swap');
+});
+
 test('V03 · Back restores filtered results and position', async ({ page, context }) => {
   await member(page);
   await page.goto('/');

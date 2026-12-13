@@ -3,7 +3,7 @@
 //   render(ctx) -> optional cleanup function
 // where ctx = { main, params, query, navigate, isStale, signal }.
 //
-// Pages fade in quickly. When both ends of a shared recipe photo are available,
+// Pages swap directly. When both ends of a shared recipe photo are available,
 // the View Transitions API moves it between them. Reduced motion swaps instantly.
 //
 // Scroll memory: each history entry stores { prev, scrollY, anchor, pages } in
@@ -112,15 +112,14 @@ async function transition(run, { fromPath, toPath, initial, pop, isStale }) {
     activeTransition = null;
     resetTransition(root);
   }
-  if (initial || reduceMotion()) return run();
-  if (!document.startViewTransition) return run({ enter: true });
+  if (initial || reduceMotion() || !document.startViewTransition) return run();
   // The photo can fly when a recipe is opened, or when you go back from one to
   // the page you came from (Back, or "All recipes").
   const opening = toPath.match(RECIPE_PATH)?.[1];
   const closing = !opening && (pop || lastClicked?.hasAttribute?.('data-back')) ? fromPath.match(RECIPE_PATH)?.[1] : null;
   const id = opening || closing;
   const fromEl = id ? nameShared(id, lastClicked) : null;
-  if (!fromEl) return run({ enter: true });
+  if (!fromEl) return run();
   root.style.setProperty('--vt-photo-from-radius', getComputedStyle(fromEl).borderRadius);
   root.classList.add('vt-active');
   root.classList.toggle('vt-back', pop);
@@ -176,6 +175,9 @@ async function resolve({ initial = false, pop = false } = {}) {
   main.className = 'view';
   const fromPath = currentPath;
   const path = location.pathname;
+  // Track the requested URL before loading its module so rapid Back still
+  // cancels a pending navigation, even when its view has yet to render.
+  currentUrl = path + location.search;
   if (path !== '/login' && path !== '/register') clearSave();
   const query = Object.fromEntries(new URLSearchParams(location.search));
   const hash = location.hash.slice(1);
@@ -209,14 +211,11 @@ async function resolve({ initial = false, pop = false } = {}) {
     view = { render: () => { throw err; } };
   }
   if (token !== navToken) return; // a newer navigation started
-  currentPath = path;
-  currentUrl = path + location.search;
-
-  const run = async ({ enter = false } = {}) => {
+  const run = async () => {
     if (cleanup) { try { cleanup(); } catch { /* ignore */ } cleanup = null; }
+    currentPath = path;
     afterNavigate.forEach((fn) => fn(path));
     document.title = match.title ? `${match.title} · DishMark` : 'DishMark';
-    if (enter) main.classList.add('view--enter');
     host.replaceChildren(main);
     if (!initial) window.scrollTo(0, 0);
     try {

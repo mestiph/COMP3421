@@ -28,6 +28,6 @@ The release gate is the complete discover–save–cook journey on both viewport
 
 DishMark uses cream backgrounds, navy text and chili red for actions and active states. Space Mono sets the tone in headings, navigation, controls, and metadata. Atkinson Hyperlegible supports reading longer text, including ingredients and cooking steps. The gallery has one New recipe entry point for signed-in members. Filter and recipe disclosures support Escape and return focus to their triggers.
 
-Cards and buttons use hover and focus feedback. The tag scrollbar highlights on hover and drag. The gallery preserves filters and scroll position when someone goes back from a recipe. Reduced motion skips page transitions.
+Cards and buttons use hover and focus feedback. The tag scrollbar highlights on hover and drag. The gallery preserves filters and scroll position when someone goes back from a recipe. Regular pages render directly. Eligible recipe links animate the shared photo, and reduced motion skips that transition.
 
 For day-to-day editing, start in `source/client/js/views/gallery.js` for discovery or `source/client/js/views/recipe.js` for cooking. Workspace settings hide dependencies, local data, generated reports, fonts and images in the VS Code Explorer. Use [Testing](TESTING.md) to open the current visual report.

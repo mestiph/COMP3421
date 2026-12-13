@@ -5,7 +5,6 @@ import { api } from '../api.js';
 import { pendingSave, clearSave } from '../journey.mjs';
 import { session } from '../state.js';
 import { initAccordions } from '../components/accordion.js';
-import { splitWords } from '../motion.js';
 
 // After logging in, only go back to a page on this site (never "//other.site" or "/\other.site").
 const safeNext = (next) => (typeof next === 'string' && /^\/(?![\/\\])[^\\\s]*$/.test(next) ? next : '/');
@@ -53,7 +52,6 @@ async function returnFromAuth(next, navigate) {
 }
 
 function afterRender(main) {
-  splitWords($('.page-title', main), { delay: 80 }).classList.add('is-in');
   main.querySelectorAll('input[type="password"]').forEach(passwordToggle);
   initAccordions(main);
 }
