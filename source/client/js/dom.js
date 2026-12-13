@@ -204,8 +204,7 @@ export function toast(message, { type = 'success', action, timeout = 4200 } = {}
   if (!reduceMotion()) {
     el.animate([{ opacity: 0, transform: 'translateY(26px) scale(0.92)' }, { opacity: 1, transform: 'none' }],
       { duration: 520, easing: EASE_BACK });
-    // the badge pops in just after, then its mark is traced (never from exactly
-    // scale(0): see spawnRipple in effects/pointer.js)
+    // The badge pops in, then its mark is traced.
     $('.toast__badge', el).animate([{ transform: 'scale(0.3) rotate(-40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 480, delay: 90, easing: EASE_BACK, fill: 'backwards' });
     $('.toast__badge path', el).animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],

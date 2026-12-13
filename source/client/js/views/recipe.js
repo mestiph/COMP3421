@@ -90,22 +90,24 @@ export async function render({ main, params, navigate }) {
               <button type="button" class="btn btn--secondary fav-btn" data-fav aria-pressed="${recipe.isFavorite}">
                 ${icons.saveMorph}<span data-label>${recipe.isFavorite ? 'Saved' : 'Save recipe'}</span>
               </button>
-              ${session.isLoggedIn ? html`<button type="button" class="btn btn--secondary" data-collect>${icons.folder}Add to collection</button>` : ''}
-              ${recipe.canEdit ? html`
-                <a class="icon-btn icon-btn--outline" href="/recipes/${recipe.id}/edit" aria-label="Edit recipe" data-tooltip="Edit">${icons.edit}</a>
-                <button type="button" class="icon-btn icon-btn--outline icon-btn--danger" data-delete aria-label="Delete recipe" data-tooltip="Delete">${icons.trash}</button>` : ''}
-              ${isAdmin ? html`<button type="button" class="icon-btn icon-btn--outline" data-feature aria-pressed="${recipe.isFeatured}"
-                  aria-label="${recipe.isFeatured ? 'Remove from featured' : 'Feature on the home page'}"
-                  data-tooltip="${recipe.isFeatured ? 'Unfeature' : 'Feature on home'}">${icons.star}</button>` : ''}
-              ${canWake ? html`<button type="button" class="icon-btn icon-btn--outline" data-wake aria-pressed="false" aria-label="Keep screen on" data-tooltip="Keep screen on">${icons.screen}</button>` : ''}
-              <button type="button" class="icon-btn icon-btn--outline" data-print aria-label="Print recipe" data-tooltip="Print">${icons.print}</button>
+              <details class="recipe-actions">
+                <summary class="btn btn--secondary">More ${icons.chevronDown}</summary>
+                <div class="dropdown__menu">
+                  ${session.isLoggedIn ? html`<button type="button" class="dropdown__item" data-collect>Add to collection</button>` : ''}
+                  ${canWake ? html`<button type="button" class="dropdown__item" data-wake aria-pressed="false">Keep screen on</button>` : ''}
+                  <button type="button" class="dropdown__item" data-print>Print recipe</button>
+                  ${recipe.canEdit ? html`<a class="dropdown__item" href="/recipes/${recipe.id}/edit">Edit recipe</a>` : ''}
+                  ${isAdmin ? html`<button type="button" class="dropdown__item" data-feature aria-pressed="${recipe.isFeatured}">${recipe.isFeatured ? 'Remove from featured' : 'Feature recipe'}</button>` : ''}
+                  ${recipe.canEdit ? html`<button type="button" class="dropdown__item dropdown__item--danger" data-delete>Delete recipe</button>` : ''}
+                </div>
+              </details>
             </div>
           </div>
 
           <div class="recipe-art">
             <span class="recipe-art__num" aria-hidden="true">${time.n}<small>${time.unit}</small></span>
             <div class="recipe-art__frame">
-              <div class="recipe-art__media" data-follow-tilt="6" data-vt-media="${recipe.id}">
+              <div class="recipe-art__media" data-vt-media="${recipe.id}">
                 ${recipeMedia(recipe, { full: true, eager: true })}
               </div>
             </div>
@@ -204,6 +206,21 @@ export async function render({ main, params, navigate }) {
     if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleStep(s); }
   });
 
+  const actions = $('.recipe-actions', main);
+  actions.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && actions.open) {
+      e.preventDefault();
+      actions.open = false;
+      $('summary', actions).focus();
+    }
+  });
+  actions.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !actions.contains(e.relatedTarget) && !e.relatedTarget.closest('dialog')) actions.open = false;
+  });
+  main.addEventListener('pointerdown', (e) => {
+    if (actions.open && !actions.contains(e.target)) actions.open = false;
+  });
+
   // ---- Favorite ----
   $('[data-fav]', main).addEventListener('click', async (e) => {
     const result = await toggleFavorite(e.currentTarget, recipe.id, recipe.title);
@@ -259,7 +276,7 @@ export async function render({ main, params, navigate }) {
   const setWakeUi = (on) => {
     if (!wakeBtn) return;
     wakeBtn.setAttribute('aria-pressed', String(on));
-    wakeBtn.dataset.tooltip = on ? 'Screen stays on' : 'Keep screen on';
+    wakeBtn.textContent = on ? 'Screen stays on' : 'Keep screen on';
   };
   const releaseWake = async () => {
     if (wakeLock) { try { await wakeLock.release(); } catch { /* already released */ } wakeLock = null; }

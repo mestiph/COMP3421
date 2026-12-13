@@ -2,13 +2,13 @@
 // to the chosen option (layout animation). Works without JS as plain radios.
 import { html } from '../dom.js';
 
-export const segmented = (name, legend, options, current, { iconOnly = false } = {}) => html`
+export const segmented = (name, legend, options, current) => html`
   <fieldset class="seg" data-seg>
     <legend class="visually-hidden">${legend}</legend>
     <span class="seg__pill" aria-hidden="true"></span>
-    ${options.map((o) => html`<label class="seg__opt" ${iconOnly ? html`data-tooltip="${o.label}"` : ''}>
+    ${options.map((o) => html`<label class="seg__opt">
       <input type="radio" name="${name}" value="${o.value}" ${o.value === current ? html`checked` : ''}>
-      <span class="seg__text">${o.icon || ''}<span class="${iconOnly ? 'visually-hidden' : ''}">${o.label}</span></span>
+      <span class="seg__text">${o.label}</span>
     </label>`)}
   </fieldset>`;
 

@@ -98,10 +98,20 @@ test('V09 · Most recent recipe, account isolation, finish and reset', async ({ 
 });
 
 test('V10 · Collection membership and favorites are independent', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await member(page);
   await page.goto('/recipes/2');
   await page.locator('[data-fav]').click();
   await expect(page.locator('[data-fav]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-collect]')).toBeHidden();
+  const more = page.locator('.recipe-actions > summary');
+  await more.click();
+  await expect(page.getByRole('button', { name: 'Print recipe' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await expect(page.locator('[data-collect]')).toBeHidden();
+  await more.click();
+  await capture(page,'Recipe actions');
   await page.locator('[data-collect]').click();
   await page.locator('#new-collection').fill('Sunday lunch');
   await page.getByRole('button',{name:'Create',exact:true}).click();

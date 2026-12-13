@@ -104,8 +104,8 @@ until `ADMIN_PASSWORD` replaces the admin one (see `docs/SECURITY.md`).
 
 1. **Browse:** search ("egg", "coconut"), switch sort (Featured / Quickest / A–Z / Newest), filter by tag.
 2. **Favorites:** log in as `alice` and tap the ribbon on a card, then choose **Favorites** in the toolbar. Reload: it persists.
-3. **Create:** choose **New recipe**, pick a phone photo (instant preview), and save. Then edit it or delete it.
-4. **Collections:** on a recipe page choose **Add to collection**, create one inline, then manage it under **Collections**.
+3. **Create:** choose **New recipe**, pick a phone photo (instant preview), and save. Open **More** on the recipe to edit or delete it.
+4. **Collections:** on a recipe page choose **More → Add to collection**, create one inline, then manage it under **Collections**.
 5. **Account:** change your display name or password, or delete the account.
 6. **Admin:** log in as `admin`, add/rename/delete tags, change a user's role, and use **Feature** on a recipe page.
 
@@ -125,7 +125,7 @@ DishMark/
 │   ├── DEPLOYMENT.md         Cloud deployment notes
 │   └── OUTLINE-CHANGES.md    How the build differs from the Week 8 outline, and why
 └── source/
-    ├── client/               index.html, css/ (styles + effects), js/ (router, api, motion, effects/,
+    ├── client/               index.html, css/ (styles + effects), js/ (router, api, motion,
     │                         components/, views/), fonts/, img/
     ├── server/               app.js, server.js, config.js, db.js, routes/, middleware/, lib/
     ├── database/             schema.sql, seed.sql, init-db.js
@@ -153,7 +153,7 @@ Not deployed yet. See `docs/DEPLOYMENT.md` for Render/Railway steps. Add the pub
 - Opening a link to a recipe that was deleted shows the app's 404 page; the browser console also logs the API's 404 response, which is expected.
 - Sessions use a cookie with `SameSite=Lax` plus an Origin check instead of CSRF tokens.
 - Page transitions use the View Transitions API (Chrome, Edge, Safari). Other browsers get a simple fade-in.
-- The custom cursor, tilt and magnetic effects require a mouse or trackpad. Reduce Motion simplifies the interaction effects.
+- Reduce Motion simplifies page transitions and interaction effects.
 
 ## 10. Third-party assets and licences
 

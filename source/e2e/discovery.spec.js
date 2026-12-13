@@ -23,6 +23,7 @@ for (const width of [1280, 390]) {
     await page.goto('/login');
     await submitLogin(page);
     await expect(page.getByRole('heading', { level: 1, name: 'All recipes' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'New recipe', exact: true })).toHaveCount(1);
     await page.reload();
     await expect(page.locator('.card').first()).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -62,17 +63,19 @@ test('V03 · Back restores filtered results and position', async ({ page, contex
 });
 
 for (const width of [320,390]) {
-  test('V04 · Mobile tag labels at ' + width + 'px', async ({ page }) => {
+  test('V04 · Mobile filters at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await member(page);
     await page.goto('/');
     await page.locator('.tag-filter__trigger').click();
+    await page.getByLabel('Sort by').selectOption('quickest');
+    await expect(page).toHaveURL(/sort=quickest/);
     const tag = page.locator('[data-mobile-tags] [data-tag="8"]');
     await expect(tag).toContainText('Gluten-Free');
     expect(await tag.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
     await capture(page, 'Open tag list');
     await tag.click();
-    await expect(page.locator('[data-tag-label]')).toHaveText('Gluten-Free');
+    await expect(page.locator('.tag-filter__trigger')).toHaveText('Filters (2)');
     await expect(page.locator('.card__tags').first()).toContainText('Gluten-Free');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await capture(page, 'Selected tag');
@@ -94,11 +97,11 @@ test('V05 · Scrollbar highlights on consecutive drags', async ({ page }) => {
     await page.mouse.move(x + (pass === 1 ? width - 10 : 10), y + height/2);
     await expect(bar).not.toHaveValue(from);
     await expect(bar).toHaveCSS('outline-style', 'solid');
-    await expect(page.locator('.cursor')).toHaveClass(/is-held/);
+    await expect(bar).toHaveCSS('cursor', 'grabbing');
     await capture(page, 'Drag ' + pass + ' held');
     await page.mouse.move(x + 40, y + 35);
     await page.mouse.up();
-    await expect(page.locator('.cursor')).not.toHaveClass(/is-held|is-hidden/);
+    await expect(bar).not.toHaveClass(/is-dragging/);
     await page.locator('#results-title').click();
   }
 });
@@ -124,7 +127,7 @@ test('V11 · Keyboard filtering and reduced-motion cooking', async ({ page }) =>
   await page.keyboard.press('Enter');
   await tabTo('[data-mobile-tags] [data-tag="5"]');
   await page.keyboard.press('Enter');
-  await expect(page.locator('[data-tag-label]')).toHaveText('Breakfast');
+  await expect(page.locator('.tag-filter__trigger')).toHaveText('Filters (1)');
   await tabTo('.card__link');
   await page.keyboard.press('Enter');
   await tabTo('#ing-0');

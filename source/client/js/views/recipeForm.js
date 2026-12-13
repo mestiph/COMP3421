@@ -113,7 +113,7 @@ export async function render({ main, params, navigate }) {
           <div class="form-card form">
             <div class="field" data-field="image">
               <span class="label-text" id="photo-label">Photo (optional)</span>
-              <label class="photo-drop" data-drop data-cursor="Upload">
+              <label class="photo-drop" data-drop>
                 <input type="file" name="image" accept="image/jpeg,image/png,image/webp" aria-labelledby="photo-label" aria-describedby="photo-hint f-image-error">
                 ${r.imageUrl ? html`<img src="${r.imageUrl}" alt="Current photo of ${r.title}" data-preview>` : ''}
                 <span class="photo-drop__prompt" ${r.imageUrl ? html`hidden` : ''}>

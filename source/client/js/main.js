@@ -4,8 +4,6 @@ import { session } from './state.js';
 import { route, startRouter } from './router.js';
 import { initHeader } from './components/header.js';
 import { initTooltips } from './components/tooltip.js';
-import { initCursor } from './effects/cursor.js';
-import { initPointerEffects } from './effects/pointer.js';
 import { toast } from './dom.js';
 
 // Views are loaded on demand (dynamic import) so the first page stays light.
@@ -29,8 +27,6 @@ async function boot() {
   }
   initHeader();
   initTooltips();
-  initCursor();
-  initPointerEffects();
   startRouter();
   document.documentElement.classList.add('is-ready');
 }

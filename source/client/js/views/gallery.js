@@ -4,69 +4,17 @@ import { api } from '../api.js';
 import { session, tagStore } from '../state.js';
 import { latestProgress } from '../journey.mjs';
 import { setQuery } from '../router.js';
-import { recipeCard, indexRow, previewMedia, loadingCards, bindFavoriteToggles } from '../components/card.js';
+import { recipeCard, loadingCards, bindFavoriteToggles } from '../components/card.js';
 import { segmented, initSegmented } from '../components/segmented.js';
-import { flip, removeWithFlip, finePointer, reduceMotion, lerp, clamp } from '../motion.js';
+import { clamp } from '../motion.js';
 
 const SORTS = [
   { value: 'featured', label: 'Featured' }, { value: 'quickest', label: 'Quickest' },
   { value: 'az', label: 'A–Z' }, { value: 'newest', label: 'Newest' },
 ];
 const VIEWS = [{ value: 'all', label: 'All' }, { value: 'favorites', label: 'Favorites' }, { value: 'mine', label: 'Mine' }];
-const LAYOUTS = [{ value: 'grid', label: 'Grid view', icon: icons.grid }, { value: 'index', label: 'List view', icon: icons.list }];
 const PAGE_SIZE = 12;
 
-// Floating photo that follows the pointer over the List layout, leaning with
-// horizontal speed (mouse-follow rotation).
-function initIndexPreview(view, grid, recipeOf) {
-  if (!finePointer()) return () => {};
-  const el = document.createElement('div');
-  el.className = 'index-preview';
-  el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = '<div class="index-preview__inner"></div>';
-  view.append(el);
-  const inner = el.firstElementChild;
-  let x = 0; let y = 0; let px = 0; let py = 0; let rot = 0; let raf = 0; let active = null;
-
-  const tick = () => {
-    raf = 0;
-    const nx = lerp(px, x, reduceMotion() ? 1 : 0.16);
-    const ny = lerp(py, y, reduceMotion() ? 1 : 0.16);
-    const vx = nx - px;
-    px = nx; py = ny;
-    rot = reduceMotion() ? 0 : lerp(rot, clamp(vx * 0.9, -12, 12), 0.2);
-    el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-    if (active && (Math.abs(x - px) > 0.3 || Math.abs(y - py) > 0.3 || Math.abs(rot) > 0.1)) raf = requestAnimationFrame(tick);
-  };
-  const hide = () => {
-    active = null;
-    el.classList.remove('is-visible');
-    delete inner.dataset.vtMedia;
-  };
-  grid.addEventListener('pointerover', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    const row = e.target.closest('.index-row');
-    if (!row || row === active) return;
-    const r = recipeOf(Number(row.dataset.recipeId));
-    if (!r) return;
-    if (!active) { px = x = e.clientX; py = y = e.clientY; }
-    active = row;
-    paint(inner, previewMedia(r));
-    inner.dataset.vtMedia = r.id;
-    el.classList.add('is-visible');
-    if (!raf) raf = requestAnimationFrame(tick);
-  });
-  grid.addEventListener('pointermove', (e) => {
-    x = e.clientX; y = e.clientY;
-    if (active && !raf) raf = requestAnimationFrame(tick);
-  });
-  grid.addEventListener('pointerout', (e) => {
-    if (!e.relatedTarget || !e.relatedTarget.closest?.('.index-row')) hide();
-  });
-  return hide;
-}
-
-// ---------------------------------------------------------------- view
 export async function render({ main, query }) {
   const resume = latestProgress(session.user);
   const loggedIn = session.isLoggedIn;
@@ -75,11 +23,8 @@ export async function render({ main, query }) {
     sort: SORTS.some((s) => s.value === query.sort) ? query.sort : 'featured',
     tag: Number(query.tag) || null,
     view: loggedIn && ['favorites', 'mine'].includes(query.view) ? query.view : 'all',
-    layout: query.layout === 'index' ? 'index' : 'grid',
     page: 1, total: 0, pages: 1,
   };
-  const loaded = new Map(); // id -> recipe, for the List preview and layout switches
-  let order = [];
   let requestId = 0;
   const cleanups = [];
   const titleFor = () => ({ all: 'All recipes', favorites: 'Your favorites', mine: 'Your recipes' }[state.view]);
@@ -105,26 +50,30 @@ export async function render({ main, query }) {
               ${state.q ? '' : html`disabled aria-hidden="true"`}>${icons.searchMorph}</button>
             <kbd class="search__kbd" aria-hidden="true">/</kbd>
           </form>
-          ${segmented('sort', 'Sort recipes by', SORTS, state.sort)}
-          <div class="toolbar__end">
-            ${loggedIn ? segmented('view', 'Show', VIEWS, state.view) : ''}
-            ${segmented('layout', 'Layout', LAYOUTS, state.layout, { iconOnly: true })}
-          </div>
+          <div class="toolbar__sort">${segmented('sort', 'Sort recipes by', SORTS, state.sort)}</div>
+          ${loggedIn ? segmented('view', 'Show', VIEWS, state.view) : ''}
         </div>
-        <div class="tag-filters" data-tag-filters hidden>
+        <div class="tag-filters" data-tag-filters>
           <div class="tag-filter" id="recipe-tags" role="group" aria-label="Filter by tag" data-tags></div>
           <input class="tag-filter__scrollbar" type="range" min="0" step="any" value="0"
-            aria-label="Scroll recipe tags" aria-controls="recipe-tags" data-tag-scrollbar data-hide-cursor-on-hold hidden>
+            aria-label="Scroll recipe tags" aria-controls="recipe-tags" data-tag-scrollbar hidden>
           <details class="tag-filter__mobile">
             <summary class="btn tag-filter__trigger">
-              <span class="visually-hidden">Filter by tag. </span><span data-tag-label>All tags</span>
-              ${btnIcon('chevronDown')}
+              <span>Filters<span data-filter-count></span></span>
+              ${icons.chevronDown}
             </summary>
-            <div class="dropdown__menu tag-filter__menu" role="group" aria-label="Recipe tags" data-mobile-tags></div>
+            <div class="dropdown__menu tag-filter__menu">
+              <label class="filter-sort">Sort by
+                <select data-mobile-sort>
+                  ${SORTS.map(({ value, label }) => html`<option value="${value}" ${value === state.sort ? 'selected' : ''}>${label}</option>`)}
+                </select>
+              </label>
+              <div role="group" aria-label="Recipe tags" data-mobile-tags></div>
+            </div>
           </details>
         </div>
         <p class="result-line" aria-live="polite" data-result-line></p>
-        <ul class="${state.layout === 'index' ? 'index-list' : 'card-grid'}" data-grid aria-busy="true">${loadingCards(6)}</ul>
+        <ul class="card-grid" data-grid aria-busy="true">${loadingCards(6)}</ul>
         <div class="load-more" data-more></div>
       </div>
     </section>`);
@@ -135,7 +84,8 @@ export async function render({ main, query }) {
   const tagScrollbar = $('[data-tag-scrollbar]', main);
   const tagMenu = $('.tag-filter__mobile', main);
   const tagTrigger = $('summary', tagMenu);
-  const tagLabel = $('[data-tag-label]', tagMenu);
+  const filterCount = $('[data-filter-count]', tagMenu);
+  const mobileSort = $('[data-mobile-sort]', tagMenu);
   const mobileTags = $('[data-mobile-tags]', tagMenu);
   const resultLine = $('[data-result-line]', main);
   const moreEl = $('[data-more]', main);
@@ -200,7 +150,8 @@ export async function render({ main, query }) {
 
   const syncTagControls = () => {
     const value = state.tag ? String(state.tag) : '';
-    tagLabel.textContent = tags.find((tag) => tag.id === state.tag)?.name ?? 'All tags';
+    const count = Number(Boolean(state.tag)) + Number(state.sort !== 'featured');
+    filterCount.textContent = count ? ' (' + count + ')' : '';
     $$('[data-tag]', tagFilters).forEach((chip) => {
       chip.setAttribute('aria-pressed', String(chip.dataset.tag === value));
     });
@@ -222,10 +173,9 @@ export async function render({ main, query }) {
     paint(tagsEl, tagButtons('chip'));
     paint(mobileTags, tagButtons('dropdown__item'));
     syncTagControls();
-    tagFilters.hidden = false;
     syncTagScrollbar();
     if (state.tag && state.total) resultLine.textContent = describe();
-  }).catch(() => { tagFilters.hidden = true; });
+  }).catch(() => { tagsEl.hidden = true; });
   const closeTagMenu = (e) => {
     if (tagMenu.open && !tagMenu.contains(e.target)) tagMenu.open = false;
   };
@@ -249,7 +199,6 @@ export async function render({ main, query }) {
 
   // ---- Results ----
   const hasFilters = () => !!(state.q || state.tag);
-  const itemMarkup = (r, i) => (state.layout === 'index' ? indexRow(r, i) : recipeCard(r));
 
   function emptyState() {
     const box = (title, text, action) => html`<li class="empty"><h2>${title}</h2><p>${text}</p>${action}</li>`;
@@ -258,8 +207,7 @@ export async function render({ main, query }) {
         html`<button type="button" class="btn btn--primary" data-set-view="all">Browse all recipes${btnIcon('arrow')}</button>`);
     }
     if (state.view === 'mine' && !hasFilters()) {
-      return box("You haven't added a recipe yet", 'Write down a dish you cook often. A phone photo is fine; DishMark resizes it for you.',
-        html`<a class="btn btn--primary" href="/recipes/new">Add your first recipe${btnIcon('plus')}</a>`);
+      return box("You haven't added a recipe yet", 'Use New recipe to add a dish to DishMark.', '');
     }
     return box(state.q ? html`No recipes match “${state.q}”` : 'No recipes with this tag',
       'Try a different word or tag, or clear the filters to see everything.',
@@ -274,17 +222,12 @@ export async function render({ main, query }) {
     return parts.join(' ');
   }
 
-  function drawAll() {
-    grid.className = state.layout === 'index' ? 'index-list' : 'card-grid';
-    paint(grid, order.length ? html`${order.map((id, i) => itemMarkup(loaded.get(id), i))}` : emptyState());
-  }
-
   async function load({ append = false, pages = 1 } = {}) {
     const id = ++requestId;
     if (!append) { state.page = pages; grid.setAttribute('aria-busy', 'true'); }
     setQuery({
       q: state.q, sort: state.sort === 'featured' ? '' : state.sort, tag: state.tag || '',
-      view: state.view === 'all' ? '' : state.view, layout: state.layout === 'grid' ? '' : state.layout,
+      view: state.view === 'all' ? '' : state.view,
     });
     try {
       const data = await api.recipes({
@@ -298,17 +241,9 @@ export async function render({ main, query }) {
       state.pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
       state.page = Math.min(state.page, state.pages);
       savePages(state.page);
-      data.recipes.forEach((r) => loaded.set(r.id, r));
-      if (append) {
-        const start = order.length;
-        order = order.concat(data.recipes.map((r) => r.id));
-        flip(grid, () => grid.insertAdjacentHTML('beforeend', html`${data.recipes.map((r, i) => itemMarkup(r, start + i))}`.toString()));
-      } else {
-        order = data.recipes.map((r) => r.id);
-        // Show the first set immediately so cards are ready when the page arrives.
-        if (id === 1) drawAll();
-        else flip(grid, drawAll);
-      }
+      const items = data.recipes.length ? html`${data.recipes.map(recipe => recipeCard(recipe))}` : emptyState();
+      if (append && data.recipes.length) grid.insertAdjacentHTML('beforeend', items.toString());
+      else if (!append) paint(grid, items);
       resultLine.textContent = data.total ? describe() : '';
       paint(moreEl, state.page < state.pages
         ? html`<button type="button" class="btn btn--secondary" data-load-more>Show more recipes${btnIcon('arrowDown')}</button>` : '');
@@ -340,19 +275,21 @@ export async function render({ main, query }) {
     searchInput.focus();
   });
 
+  mobileSort.addEventListener('change', () => {
+    const radio = [...main.querySelectorAll('input[name="sort"]')].find(input => input.value === mobileSort.value);
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
   main.addEventListener('change', (e) => {
     const { name, value } = e.target;
-    if (name === 'sort') { state.sort = value; load(); }
-    if (name === 'view') { state.view = value; titleEl.textContent = titleFor(); load(); }
-    if (name === 'layout') {
-      state.layout = value;
-      setQuery({
-        q: state.q, sort: state.sort === 'featured' ? '' : state.sort, tag: state.tag || '',
-        view: state.view === 'all' ? '' : state.view, layout: value === 'grid' ? '' : value,
-      });
-      hidePreview();
-      flip(grid, drawAll, { duration: 620 });
+    if (name === 'sort') {
+      state.sort = value;
+      mobileSort.value = value;
+      syncTagControls();
+      load();
     }
+    if (name === 'view') { state.view = value; titleEl.textContent = titleFor(); load(); }
   });
 
   main.addEventListener('click', async (e) => {
@@ -386,21 +323,14 @@ export async function render({ main, query }) {
   });
 
   // In the Favorites view, un-saving a recipe removes its card (and the rest reflow).
-  cleanups.push(bindFavoriteToggles(main, (id, isFav, card) => {
-    const rec = loaded.get(id);
-    if (rec) rec.isFavorite = isFav; // keeps the right state when the layout is switched
+  cleanups.push(bindFavoriteToggles(main, (_id, isFav, card) => {
     if (state.view === 'favorites' && !isFav && card && grid.contains(card)) {
-      order = order.filter((x) => x !== id);
       state.total -= 1;
-      removeWithFlip(grid, card.closest('li')).then(() => {
-        if (!order.length) paint(grid, emptyState());
-      });
+      card.closest('li').remove();
+      if (!state.total) paint(grid, emptyState());
       resultLine.textContent = state.total ? describe() : '';
     }
   }));
-
-  const hidePreview = initIndexPreview(main, grid, (id) => loaded.get(id));
-  cleanups.push(hidePreview);
 
   // Press "/" to jump to search
   const onKey = (e) => {

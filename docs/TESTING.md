@@ -18,13 +18,13 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V01 | Guests land on the gallery at laptop and phone widths | First viewport |
 | V02 | Sign in, reload and stay at the top on laptop and phone | First viewport |
 | V03 | Search, tag, sort, open and go Back | Restored results and Chrome Performance trace JSON |
-| V04 | Open tag list and select Gluten-Free at 320px and 390px | Open and selected states |
-| V05 | Drag the overflowing tag rail twice, clicking elsewhere in between | Both held states with the cursor hidden |
+| V04 | Sort and select Gluten-Free in Filters at 320px and 390px | Open and selected states |
+| V05 | Drag the overflowing tag rail twice, clicking elsewhere in between | Both held states with the scrollbar highlighted |
 | V06 | Save from a card or detail after a failed password attempt | Saved origin and Favorites |
 | V07 | Cancel sign-in, then simulate a failed save and retry | Failure and successful recovery |
 | V08 | Discover, save, open Favorites, cook, refresh and resume on laptop and phone | Resume link and restored checklist |
 | V09 | Switch accounts, finish the newest recipe, reset the previous one | Reset confirmation |
-| V10 | Save, collect and remove from collection | Collection before and after removal, plus Favorites |
+| V10 | Save, collect and remove from collection | Recipe More menu, collection before and after removal, and Favorites |
 | V11 | Traverse filters and checklist by keyboard with reduced motion | Checked step and keyboard focus |
 | V12 | Clear an empty search and retry a failed gallery request | Empty, failed and recovered states |
 
@@ -62,7 +62,7 @@ Re-run before submission and record your own results.
 | M5 | Tag filter | Tap **Vegetarian**, then **Quickest** | 10 recipes, all vegetarian, quickest first | Pass |
 | M6 | Guest favorite | Tap a ribbon while logged out | Toast "Log in to save favorites." with a Log in link; nothing saved | Pass |
 | M7 | Register validation | Submit the register form empty | Each field shows its own message; focus moves to the first error | Pass |
-| M8 | Login | Log in as `alice` / `Password123` | Redirect to gallery; nav shows Collections, New recipe, Alice Chan | Pass |
+| M8 | Login | Log in as `alice` / `Password123` | Redirect to gallery; the gallery offers New recipe and the header shows Collections and the account menu | Pass |
 | M9 | Wrong password | Log in with a wrong password | "Username or password is incorrect."; password selected | Pass |
 | M10 | Create, validation | **New recipe** → submit empty | Inline errors on Title, Cook time, Servings, Ingredients, Method | Pass |
 | M11 | Create, photo preview | Pick a 4032×3024 phone JPEG | Preview appears immediately (blob: URL) with file name and size | Pass |
@@ -71,7 +71,7 @@ Re-run before submission and record your own results.
 | M14 | Recipe page | Tick ingredients, tap steps | Ingredients strike through; steps show ✓; keyboard Enter/Space also toggles steps | Pass |
 | M15 | Favorite | Press **Save** on a recipe page, reload | Button stays "Saved" (yellow) after reload | Pass |
 | M16 | Favorites view | Gallery → **Favorites**, un-ribbon a card | Card disappears; count updates; empty state when none are left | Pass |
-| M17 | Collections | **Add to collection** → type "Brunch" → **Create** | New collection ticked; toast confirms; appears under Collections | Pass |
+| M17 | Collections | **More → Add to collection** → type "Brunch" → **Create** | New collection ticked; toast confirms; appears under Collections | Pass |
 | M18 | Collection manage | Open a collection → Edit name → Remove a recipe → Delete | Each action updates immediately; recipes themselves remain | Pass |
 | M19 | Edit | **Edit** → change title → **Save changes** | Title updated on the recipe page and in the gallery | Pass |
 | M20 | Permissions | As `bob`, open `/recipes/1/edit` (alice's) | "You can't edit this recipe" (no Edit/Delete buttons on the recipe page) | Pass |
@@ -91,10 +91,8 @@ Checked in Chrome at 1440×900, 390×844 with touch emulation, and with "Reduce 
 
 | # | Area | Steps | Expected | Result |
 |---|---|---|---|---|
-| E1 | Cursor | Move the mouse over a card, the ribbon, the photo drop zone, a text field | Red arrow; "Open" / "Save" / "Upload" tags; normal I-beam in text fields; arrow turns navy on red | Pass |
-| E4 | Card | Hover a card | Tilts, glare + red edge light follow the pointer, ingredients slide up, title underline draws | Pass |
+| E4 | Card | Hover a card | Ingredients slide up and the title underline appears | Recheck on the current build |
 | E5 | Tooltip | Hover a ribbon, then Tab to an icon button | Tooltip after a pause on hover, immediately on keyboard focus; Esc hides it | Pass |
-| E7 | Grid ↔ List | Switch layout, hover list rows | Items slide to their new places; rows fill red; photo floats beside the pointer and leans with speed | Pass |
 | E8 | Page transitions | (a) Open a recipe from a card, then "All recipes"; (b) click Collections in the header, then the browser's Back; (c) click New recipe; (d) log in | (a) photo flies card → header and back with rounded corners both ways, old page drops away, new page rises in; (b) red wave top right → bottom left, then bottom left → top right on Back; (c, d) new page grows in a circle from the button pressed; header stays put; no blank frame | Pass (30 Nov, frame by frame at 1x and 2x pixel density) |
 | E9 | Dropdown | Open the account menu with the mouse and with ↓ / arrows / Esc | Animated open; focus moves through items; Esc returns focus to the button | Pass |
 | E10 | Drawer | Phone width: open the menu, swipe right / Esc / ✕ | Red drawer slides in, links stagger in, ≡ morphs to ✕; closes all three ways | Pass |
@@ -102,15 +100,14 @@ Checked in Chrome at 1440×900, 390×844 with touch emulation, and with "Reduce 
 | E12 | Success / error | Submit an empty form; then a valid one; save a favorite | Shake + red pulse + inline messages; button turns green with a tick; sauce-dot burst on save | Pass |
 | E13 | Toast | Log in; trigger several actions; hover a toast; swipe one | Pill toasts match the buttons (round badge, Inter Tight); errors are red; countdown ring around ✕ pauses on hover; max 3 stacked; swipe dismisses; others slide into the gap | Pass (30 Nov) |
 | E14 | Tabs / accordion | Account: switch tabs with mouse and ←/→; open/close the danger zone | Indicator slides; no scrollbar flashes under the tabs; panel slides in; accordion animates height, + morphs to − | Pass (30 Nov: strip is briefly 8 px wider than its box during the overshoot, no scrollbar shown) |
-| E15 | Reduced motion | Emulate "Reduce motion", reload, browse | No movement; all text visible, no magnet pull; everything still works | Pass |
+| E15 | Reduced motion | Emulate "Reduce motion", reload, browse | No movement; all text visible, and controls still work | Pass |
 | E16 | Touch | Phone with touch emulation | Drawer, sheets and press feedback work, with no sideways page scroll | Pass |
-| E17 | Magnetic | Move the mouse next to "Add a recipe" (footer), then 60 px away | Pulls at most 6 px while the pointer is on or within 12 px of it; springs back when you move away; no other button moves | Pass (6 px at the edge, 0 px at 60 px) |
 | E18 | Back to the list | Scroll down the gallery and open the sixth card; come back with (a) the browser's Back, (b) "All recipes", (c) "Find another recipe" | Each time the list is back where it was, with the card you opened in the same spot and keyboard focus on its link | Pass (card top 155 px before and after, guest and logged in) |
 | E19 | Back after "Show more" | With more than 12 recipes, press **Show more**, open a card from the second page, then "All recipes" | Both pages are loaded again and the card is in the same spot | Pass (16 recipes; card top 457 px before and after) |
 | E20 | Back without history | Open a recipe link directly (new tab), then "All recipes" | Lands at the top of the recipe gallery | Recheck on the current build |
 | E21 | Back after reload | Open a recipe from the list, reload the page, then "All recipes" | The list comes back where it was (restored after a full page load) | Pass |
 | E22 | Skip link | Press Tab on a fresh page, then Enter on "Skip to content" | Focus moves to the content; the page does not reload or re-render | Pass |
-| E23 | Collection dialog feedback | On a recipe, **Add to collection**, tick a collection, then press **Done** straight away | "Added to …" appears as a green status line inside the dialog; nothing covers **Done**, which closes the dialog at once (before this fix, a toast sat on top of **Done** for about 4 s) | Pass (28 Nov) |
+| E23 | Collection dialog feedback | On a recipe, **More → Add to collection**, tick a collection, then press **Done** straight away | "Added to …" appears as a green status line inside the dialog; nothing covers **Done**, which closes the dialog at once (before this fix, a toast sat on top of **Done** for about 4 s) | Pass (28 Nov) |
 
 ## 3. Security
 

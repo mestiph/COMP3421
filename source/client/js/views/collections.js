@@ -53,7 +53,7 @@ function collectionDialog(existing = null) {
 }
 
 const tile = (c, i) => html`<li data-flip="c${c.id}">
-  <article class="collection-tile" data-tilt="6" data-cursor="Open">
+  <article class="collection-tile">
     ${c.covers.length
       ? html`<div class="mosaic" aria-hidden="true">${[0, 1, 2].map((k) => html`<div>${c.covers[k] ? html`<img src="${c.covers[k]}" alt="" loading="lazy" draggable="false">` : ''}</div>`)}</div>`
       : html`<div class="mosaic mosaic--empty" aria-hidden="true"><span class="mosaic__num">${pad2(i + 1)}</span></div>`}
@@ -62,7 +62,6 @@ const tile = (c, i) => html`<li data-flip="c${c.id}">
       <h2><a href="/collections/${c.id}" draggable="false">${c.name}</a></h2>
       ${c.description ? html`<p>${c.description}</p>` : ''}
     </div>
-    <span class="card__glare" aria-hidden="true"></span>
   </article>
 </li>`;
 

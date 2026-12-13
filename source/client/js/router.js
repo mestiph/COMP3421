@@ -246,7 +246,6 @@ async function resolve({ initial = false, pop = false } = {}) {
   if (token !== navToken) return;
   lastClicked = null;
   // The pointer may now be over different content: refresh the cursor's label.
-  document.dispatchEvent(new CustomEvent('dm:cursor-refresh'));
   if (initial) return;
   // Move focus to what the user came back to, or to the new page's heading.
   (focusTarget || $('.page-title', main) || host).focus({ preventScroll: true });

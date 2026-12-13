@@ -153,7 +153,6 @@ function drawDrawer(u, s) {
   const items = [
     { href: '/', label: 'Recipes' },
     u && { href: '/collections', label: 'Collections' },
-    u && { href: '/recipes/new', label: 'New recipe' },
     u && u.role === 'admin' && { href: '/admin', label: 'Admin' },
     u && { href: '/account', label: 'Account' },
     !u && { href: '/login', label: 'Log in' },
@@ -195,8 +194,7 @@ function draw(path = location.pathname) {
     </ul>
     <div class="nav-actions">
       ${u ? accountMenu(u) : html`<a class="nav-link" href="/login" ${current('/login', s)}>${roll('Log in')}</a>`}
-      ${u ? html`<a class="btn btn--primary btn--sm" href="/recipes/new">New recipe${btnIcon('plus')}</a>`
-        : html`<a class="btn btn--red btn--sm" href="/register">Create account${btnIcon('arrowUpRight')}</a>`}
+      ${!u ? html`<a class="btn btn--red btn--sm" href="/register">Create account${btnIcon('arrowUpRight')}</a>` : ''}
     </div>`);
   wireDropdown(nav(), drawAbort.signal);
   $('[data-logout]', nav())?.addEventListener('click', logout);

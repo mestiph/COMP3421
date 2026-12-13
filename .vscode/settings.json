@@ -1,0 +1,7 @@
+{
+  "explorer.excludeGitIgnore": true,
+  "files.exclude": {
+    "source/client/fonts": true,
+    "source/client/img": true
+  }
+}

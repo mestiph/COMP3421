@@ -1,5 +1,5 @@
 // Recipe card + index row markup, and the shared favorite (ribbon) behaviour.
-import { html, ribbonSvg, formatMinutes, pad2, toast } from '../dom.js';
+import { html, ribbonSvg, formatMinutes, toast } from '../dom.js';
 import { api } from '../api.js';
 import { session } from '../state.js';
 import { rememberSave } from '../journey.mjs';
@@ -14,7 +14,7 @@ export function recipeCard(r, { action } = {}) {
   const tags = r.tags.map((t) => t.name).join(', ');
   const preview = r.ingredientsPreview || [];
   return html`<li data-flip="r${r.id}" data-anchor="r${r.id}">
-    <article class="card" data-recipe-id="${r.id}" data-tilt="7" data-vt-scope data-cursor="Open">
+    <article class="card" data-recipe-id="${r.id}" data-vt-scope>
       <div class="card__media" data-vt-media="${r.id}">
         ${recipeMedia(r)}
         ${preview.length ? html`<div class="card__reveal" aria-hidden="true">
@@ -29,39 +29,22 @@ export function recipeCard(r, { action } = {}) {
         <p class="card__meta">${metaLine(r)}</p>
         ${tags ? html`<p class="card__tags">${tags}</p>` : ''}
       </div>
-      <span class="card__glare" aria-hidden="true"></span>
       ${action || ''}
     </article>
   </li>`;
 }
 
-// Typographic list layout: hovering a row reveals a floating photo (gallery.js).
-export function indexRow(r, i) {
-  return html`<li data-flip="r${r.id}" data-anchor="r${r.id}">
-    <a class="index-row" href="/recipes/${r.id}" data-recipe-id="${r.id}" data-vt-scope data-cursor="Open" draggable="false">
-      <span class="index-row__num">${pad2(i + 1)}</span>
-      <span class="index-row__title">${r.title}</span>
-      <span class="index-row__tags">${r.tags.map((t) => t.name).join(', ')}</span>
-      <span class="index-row__meta">${formatMinutes(r.cookTimeMins).toUpperCase()}</span>
-      <span class="index-row__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
-    </a>
-  </li>`;
-}
-
-export const previewMedia = (r) => recipeMedia(r, { full: true });
-
 function ribbonLabels(r, on) {
   return {
     aria: on ? `Remove ${r.title || 'recipe'} from favorites` : `Save ${r.title || 'recipe'} to favorites`,
     tip: on ? 'Saved. Click to remove' : 'Save to favorites',
-    cursor: on ? 'Saved' : 'Save',
   };
 }
 
 function favoriteRibbon(r) {
   const l = ribbonLabels(r, r.isFavorite);
   return html`<button type="button" class="ribbon" data-favorite="${r.id}" aria-pressed="${r.isFavorite}"
-    aria-label="${l.aria}" data-tooltip="${l.tip}" data-cursor="${l.cursor}">${ribbonSvg}</button>`;
+    aria-label="${l.aria}" data-tooltip="${l.tip}">${ribbonSvg}</button>`;
 }
 
 export const loadingCards = (n = 6) =>
@@ -100,9 +83,7 @@ function applyState(button, on, title) {
   if (button.classList.contains('ribbon')) {
     button.setAttribute('aria-label', l.aria);
     button.dataset.tooltip = l.tip;
-    button.dataset.cursor = l.cursor;
     refreshTooltip(button);
-    document.dispatchEvent(new CustomEvent('dm:cursor-refresh'));
     if (on) {
       button.classList.remove('is-dropping');
       void button.offsetWidth; // restart the animation

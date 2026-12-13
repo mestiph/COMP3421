@@ -1,20 +1,16 @@
 // Shared motion helpers. Every effect in DishMark goes through these so the
 // whole app follows one rule set:
 //   - prefers-reduced-motion: no movement, just instant state changes
-//   - touch screens: no hover-only effects (tilt, magnet, custom cursor)
 //   - one easing curve family, so everything moves with the same "feel"
 
 const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-const fineQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
 
 export const reduceMotion = () => reducedQuery.matches;
-export const finePointer = () => fineQuery.matches;
 
 export const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';        // default: quick out, soft landing
 export const EASE_BACK = 'cubic-bezier(0.34, 1.56, 0.64, 1)'; // playful overshoot
 
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-export const lerp = (a, b, t) => a + (b - a) * t;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---- Layout animation (FLIP) ------------------------------------------------
