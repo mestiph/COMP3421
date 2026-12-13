@@ -93,7 +93,7 @@ export async function render({ main, params, navigate }) {
               <details class="recipe-actions">
                 <summary class="btn btn--secondary">More ${icons.chevronDown}</summary>
                 <div class="dropdown__menu">
-                  ${session.isLoggedIn ? html`<button type="button" class="dropdown__item" data-collect>Add to collection</button>` : ''}
+                  ${session.isLoggedIn ? html`<button type="button" class="dropdown__item" data-collect>${icons.folder}Add to collection</button>` : ''}
                   ${canWake ? html`<button type="button" class="dropdown__item" data-wake aria-pressed="false">Keep screen on</button>` : ''}
                   <button type="button" class="dropdown__item" data-print>Print recipe</button>
                   ${recipe.canEdit ? html`<a class="dropdown__item" href="/recipes/${recipe.id}/edit">Edit recipe</a>` : ''}

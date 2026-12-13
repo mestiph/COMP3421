@@ -75,7 +75,7 @@ export async function renderList({ main, navigate }) {
         <h1 class="page-title display-title" tabindex="-1" data-title>Collections</h1>
         <p>Group recipes your way: weeknight dinners, party food, things to try. Only you can see your collections.</p>
       </div>
-      <button type="button" class="btn btn--red" data-new>New collection${btnIcon('plus')}</button>
+      <button type="button" class="btn btn--red" data-new>New collection${btnIcon('folder', 'lift')}</button>
     </div>
     <ul class="collection-grid" data-list aria-busy="true">${loadingCards(3)}</ul>
   </div>`);
@@ -87,7 +87,7 @@ export async function renderList({ main, navigate }) {
   paint(list, collections.length ? html`${collections.map(tile)}` : emptyBox(
     'No collections yet',
     'Create one here, or use “Add to collection” on any recipe page.',
-    html`<button type="button" class="btn btn--primary" data-new>Create a collection${btnIcon('plus')}</button>`,
+    html`<button type="button" class="btn btn--primary" data-new>Create a collection${btnIcon('folder', 'lift')}</button>`,
   ));
 
   main.addEventListener('click', async (e) => {

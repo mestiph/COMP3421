@@ -193,7 +193,7 @@ function draw(path = location.pathname) {
       ${u && u.role === 'admin' ? html`<li><a class="nav-link" href="/admin" ${current('/admin', s)}>${roll('Admin')}</a></li>` : ''}
     </ul>
     <div class="nav-actions">
-      ${u ? accountMenu(u) : html`<a class="nav-link" href="/login" ${current('/login', s)}>${roll('Log in')}</a>`}
+      ${u ? accountMenu(u) : html`<a class="nav-link nav-link--login" href="/login" ${current('/login', s)}>Log in</a>`}
       ${!u ? html`<a class="btn btn--red btn--sm" href="/register">Create account${btnIcon('arrowUpRight')}</a>` : ''}
     </div>`);
   wireDropdown(nav(), drawAbort.signal);

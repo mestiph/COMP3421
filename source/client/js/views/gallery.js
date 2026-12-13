@@ -39,7 +39,7 @@ export async function render({ main, query, signal }) {
       <div class="wrap">
         <div class="section-head">
           <h1 id="results-title" class="section-title page-title" tabindex="-1" data-results-title>${titleFor()}</h1>
-          ${loggedIn ? html`<a class="btn btn--primary" href="/recipes/new">New recipe${btnIcon('plus')}</a>` : ''}
+          ${loggedIn ? html`<a class="btn btn--primary" href="/recipes/new">New recipe${btnIcon('plus', 'grow')}</a>` : ''}
         </div>
         ${resume ? html`<p class="resume-cooking"><a class="btn btn--secondary" href="/recipes/${resume.id}">Continue cooking · ${resume.title}</a></p>` : ''}
         <div class="toolbar">

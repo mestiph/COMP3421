@@ -70,7 +70,7 @@ export function renderLogin({ main, query, navigate }) {
           <p class="form-alert" role="alert" tabindex="-1"></p>
           ${field('username', 'Username', html`type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="30"`)}
           ${field('password', 'Password', html`type="password" autocomplete="current-password" required maxlength="72"`)}
-          <button class="btn btn--red btn--block" type="submit">Log in${btnIcon('arrow')}</button>
+          <button class="btn btn--red btn--block" type="submit">Log in${btnIcon('arrow', 'nudge')}</button>
         </form>
         ${pendingSave(next) ? html`<p><a href="${next}">Cancel and return to recipes</a></p>` : ''}
         <p class="auth__switch">New to DishMark? <a href="/register${query.next ? `?next=${encodeURIComponent(next)}` : ''}">Create an account</a></p>

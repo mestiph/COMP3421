@@ -7,7 +7,7 @@
 /* ------------------------------------------------------- Buttons: arrow swap */
 .btn__glyph { transition: transform .45s var(--ease); }
 .btn__glyph--next { transform: translate(-140%, 140%); }
-.btn:hover .btn__glyph:not(.btn__glyph--next) { transform: translate(140%, -140%); }
+.btn:hover .btn__glyph:not(.btn__glyph--next, .btn__glyph--single) { transform: translate(140%, -140%); }
 .btn:hover .btn__glyph--next { transform: none; }
 .btn__icon--arrow .btn__glyph--next, .btn__icon--chevronRight .btn__glyph--next { transform: translateX(-140%); }
 .btn:hover .btn__icon--arrow .btn__glyph:not(.btn__glyph--next) { transform: translateX(140%); }
@@ -17,6 +17,23 @@
 .btn:hover .btn__icon--plus .btn__glyph:not(.btn__glyph--next) { transform: rotate(90deg) scale(0); }
 .btn__icon { transition: transform .5s var(--ease-back); }
 .btn:hover .btn__icon { transform: scale(1.06); }
+.btn__icon:has(.btn__glyph--single) {
+  transition: background-color .2s var(--ease), color .2s var(--ease);
+}
+.btn:is(:hover, :focus-visible) .btn__icon:has(.btn__glyph--single) {
+  background-color: var(--cream);
+  color: var(--navy);
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn__glyph--single { transition-duration: .2s; }
+  .btn:is(:hover, :focus-visible) .btn__icon--nudge .btn__glyph--single { transform: translateX(5px); }
+  .btn:is(:hover, :focus-visible) .btn__icon--grow .btn__glyph--single { transform: scale(1.35); }
+  .btn:is(:hover, :focus-visible) .btn__icon--lift .btn__glyph--single { transform: translateY(-4px); }
+  [data-collect] > svg { transition: transform .2s var(--ease); }
+  [data-collect]:is(:hover, :focus-visible) > svg { transform: translateY(-3px); }
+}
 
 /* Success: the button turns herb green and draws a tick */
 .btn.is-success { --btn-bg: var(--herb) !important; --btn-fg: #fff !important; --btn-bd: var(--herb) !important; opacity: 1 !important; }

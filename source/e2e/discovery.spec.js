@@ -101,6 +101,52 @@ test('V15 · Sort indicator stays inside its track while sliding', async ({ page
   }
 });
 
+test('V16 · Login, recipe and collection buttons have distinct hover treatments', async ({ page }) => {
+  await page.goto('/login');
+  const loginLink = page.locator('#site-nav').getByRole('link', { name: 'Log in', exact: true });
+  await loginLink.hover();
+  await expect(loginLink).toHaveCSS('text-decoration-line', 'underline');
+  const login = page.getByRole('button', { name: 'Log in', exact: true });
+  const loginGlyph = login.locator('.btn__glyph');
+  await expect(loginGlyph).toHaveCount(1);
+  await expect(loginGlyph).toHaveCSS('transform', 'none');
+  await login.hover();
+  await expect(loginGlyph).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 5, 0)');
+  await capture(page, 'Log in arrow nudged forward');
+
+  await page.goto('/register');
+  const register = page.getByRole('button', { name: 'Create account', exact: true });
+  const registerArrow = register.locator('.btn__icon--arrowUpRight .btn__glyph--next');
+  await expect(registerArrow).toHaveCount(1);
+  await register.hover();
+  await expect(registerArrow).toHaveCSS('transform', 'none');
+
+  await member(page);
+  await page.goto('/');
+  const newRecipe = page.getByRole('link', { name: 'New recipe', exact: true });
+  await newRecipe.hover();
+  await expect(newRecipe.locator('.btn__glyph')).toHaveCSS('transform', 'matrix(1.35, 0, 0, 1.35, 0, 0)');
+  await capture(page, 'New recipe hover in the gallery');
+  await newRecipe.click();
+
+  const addRecipe = page.getByRole('button', { name: 'Add recipe', exact: true });
+  const addGlyph = addRecipe.locator('.btn__glyph');
+  await expect(addGlyph).toHaveCount(1);
+  await addRecipe.hover();
+  await expect(addGlyph).toHaveCSS('transform', 'matrix(1.35, 0, 0, 1.35, 0, 0)');
+  await capture(page, 'Add recipe plus expanded in place');
+
+  await page.goto('/collections');
+  const newCollection = page.getByRole('button', { name: 'New collection', exact: true });
+  const folder = newCollection.locator('.btn__glyph');
+  await newCollection.hover();
+  await expect(folder).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -4)');
+  await capture(page, 'New collection folder lifted');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(folder).toHaveCSS('transform', 'none');
+});
+
 for (const width of [320,390]) {
   test('V04 · Mobile filters at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

@@ -77,9 +77,14 @@ export const icons = {
     <path class="mv-ribbon" d="M6 2.5h12v19l-6-4.6-6 4.6z"/><path class="mv-check" d="M8.8 9.6l2.3 2.3 4.2-4.4"/></svg>`),
 };
 
-// Pill-button icon circle. Two copies of the glyph let CSS swap them on hover
-// (the old arrow slides out, a fresh one slides in).
-export const btnIcon = (name = 'arrow') => html`<span class="btn__icon btn__icon--${name}" aria-hidden="true"><span class="btn__glyph">${icons[name]}</span><span class="btn__glyph btn__glyph--next">${icons[name]}</span></span>`;
+// The swap uses two glyphs. The other motions keep one glyph in view.
+export function btnIcon(name = 'arrow', motion = 'swap') {
+  const swaps = motion === 'swap';
+  return html`<span class="btn__icon btn__icon--${swaps ? name : motion}" aria-hidden="true">
+    <span class="btn__glyph${swaps ? '' : ' btn__glyph--single'}">${icons[name]}</span>
+    ${swaps ? html`<span class="btn__glyph btn__glyph--next">${icons[name]}</span>` : ''}
+  </span>`;
+}
 
 // The card ribbon: outline when not saved, filled red when saved.
 export const ribbonSvg = raw(`<svg viewBox="0 0 30 50" aria-hidden="true" focusable="false">

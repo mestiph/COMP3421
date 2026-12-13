@@ -139,7 +139,7 @@ export async function render({ main, params, navigate }) {
 
           <div class="form-actions form-actions--end">
             <a class="btn btn--ghost" href="${editing ? `/recipes/${r.id}` : '/'}">Cancel</a>
-            <button class="btn btn--red" type="submit">${editing ? 'Save changes' : 'Add recipe'}${btnIcon('arrow')}</button>
+            <button class="btn btn--red" type="submit">${editing ? 'Save changes' : 'Add recipe'}${editing ? btnIcon('arrow') : btnIcon('plus', 'grow')}</button>
           </div>
         </div>
       </form>

@@ -9,7 +9,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | Command | What you can inspect |
 |---|---|
 | `npm run test:ui` | Choose a case by ID, run it and inspect each action and DOM snapshot. |
-| `npm run test:e2e` | Run all 20 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:e2e` | Run all 21 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
 | `npm run test:report` | Open the latest HTML report. Select a case and expand Attachments to see the named screenshots, including passing states. Failed cases also include a trace. |
 | `npm run test:e2e -- --headed -g "V03\|V05"` | Watch navigation and both scrollbar drags in Chrome. A filtered run replaces the report, so rerun the full suite afterward to restore all results. |
 
@@ -30,6 +30,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V13 | Submit a pending search once, switch filters during a request and navigate away with a search queued | Latest search and tag results |
 | V14 | Fail and retry page two, then open an appended recipe and go Back | Existing cards beside Retry and restored gallery |
 | V15 | Sample the sort indicator as it moves between Featured and Newest in both directions | Mid-animation screenshots |
+| V16 | Hover Log in, New recipe, Add recipe and New collection, then check reduced motion and the Create account arrow swap | Login, recipe and collection hover states |
 
 **Demo rehearsal.** Open V08 at each width in the interactive runner. Follow the same recipe from the guest gallery to the saved member view and through a reload while cooking. Use V05 in headed mode to inspect continuous pointer movement. Import V03's JSON attachment into Chrome DevTools Performance to inspect the actual navigation recording.
 
