@@ -1,8 +1,9 @@
 # Design & interactions
 
-DishMark's visual style is adapted from a reference video of a motion-heavy agency site (the "SLICK"
+DishMark's visual style is inspired by a reference video of a motion-heavy agency site (the "SLICK"
 studio reel). That site is a long scrolling page, and DishMark is an app, so each idea was translated
-into something with a job in the app rather than copied as decoration.
+into something with a job in the app rather than copied as decoration. The only
+elements used from that website is the tone and the mouse trail used.
 
 ## Product direction and submission milestone
 
