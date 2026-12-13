@@ -20,13 +20,13 @@ Cooking progress is local to the browser. Entries are keyed by recipe and accoun
 
 ### Presentation and priorities
 
-Use the existing cream, navy and chili-red palette, outlined controls, and readable text labels. Hover highlights interactive controls, keyboard focus gets an outline, selected controls retain their filled treatment, and the tag scrollbar stays highlighted while held. The custom cursor reappears after release. Reduced-motion navigation swaps screens directly.
+Use the existing cream, navy and chili-red palette, outlined controls, and readable text labels. Hover highlights interactive controls, keyboard focus gets an outline, selected controls retain their filled treatment, and the tag scrollbar stays highlighted while held. Reduced-motion navigation swaps screens directly.
 
 The release gate is the complete discover–save–cook journey on both viewports, supported by the [visual acceptance suite](TESTING.md). Cross-device progress and meal planning are candidates for a later release.
 
 ## Visual system and interactions
 
-DishMark uses cream backgrounds, navy text and chili red for actions and active states. Recipe photography, type hierarchy, and spacing distinguish the screens. The gallery has one New recipe entry point for signed-in members. Filter and recipe disclosures support Escape and return focus to their triggers.
+DishMark uses cream backgrounds, navy text and chili red for actions and active states. Space Mono sets the tone in headings, navigation, controls, and metadata. Atkinson Hyperlegible supports reading longer text, including ingredients and cooking steps. The gallery has one New recipe entry point for signed-in members. Filter and recipe disclosures support Escape and return focus to their triggers.
 
 Cards and buttons use hover and focus feedback. The tag scrollbar highlights on hover and drag. The gallery preserves filters and scroll position when someone goes back from a recipe. Reduced motion skips page transitions.
 

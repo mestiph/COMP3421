@@ -188,7 +188,7 @@ dialog.modal.is-closing::backdrop { animation: fade-out .26s ease both; }
 
 /* ------------------------------------------------------- Toasts */
 /* Built from the same parts as the buttons: a pill with a round badge (like
-   .btn__icon) and Inter Tight text. The countdown is a ring around the close
+   .btn__icon) and Space Mono text. The countdown is a ring around the close
    button. Success and info are navy, errors are red. */
 .toasts {
   position: fixed; left: 50%; bottom: 1.25rem; z-index: 60; translate: -50% 0;

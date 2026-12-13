@@ -46,7 +46,7 @@ export async function render({ main, query, signal }) {
           <form class="search${state.q ? ' has-value' : ''}" role="search" data-search>
             <label for="search-input" class="visually-hidden">Search recipes by name or ingredient</label>
             <input id="search-input" type="search" name="q" value="${state.q}" maxlength="100"
-                   placeholder="Search by dish or ingredient" autocomplete="off" enterkeyhint="search">
+                   placeholder="Dish or ingredient" autocomplete="off" enterkeyhint="search">
             <button type="button" class="search__icon" data-clear-search aria-label="Clear search" data-tooltip="Clear search"
               ${state.q ? '' : html`disabled aria-hidden="true"`}>${icons.searchMorph}</button>
             <kbd class="search__kbd" aria-hidden="true">/</kbd>

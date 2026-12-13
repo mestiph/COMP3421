@@ -21,11 +21,18 @@ for (const width of [1280, 390]) {
   test('V02 · Member home at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/login');
+    await expect(page.locator('.auth__art .label')).toHaveCSS('font-family', /Space Mono/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Space Mono/);
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('.auth__card .page-title').evaluate(heading =>
+      Promise.all(heading.getAnimations({ subtree: true }).map(animation => animation.finished)));
+    await capture(page, 'Login typography');
     await submitLogin(page);
     await expect(page.getByRole('heading', { level: 1, name: 'All recipes' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'New recipe', exact: true })).toHaveCount(1);
     await page.reload();
     await expect(page.locator('.card').first()).toBeInViewport();
+    await expect(page.locator('.card__title').first()).toHaveCSS('font-family', /Space Mono/);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await capture(page, 'First viewport');
   });
