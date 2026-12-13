@@ -126,7 +126,7 @@ a.stat:hover { transform: translateY(-5px); }
 .step[aria-checked="true"] .step__num svg { stroke-dashoffset: 0; }
 
 /* ------------------------------------------------------- Segmented pill, tabs */
-.seg__pill { transition: transform .5s var(--ease-back), width .45s var(--ease), height .3s, opacity .2s; }
+.seg__pill { transition: transform .28s var(--ease), width .28s var(--ease), height .28s var(--ease), opacity .2s; }
 .tabs__indicator { transition: transform .55s var(--ease-back), width .45s var(--ease); }
 
 /* ------------------------------------------------------- Account dropdown */

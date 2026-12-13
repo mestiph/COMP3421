@@ -69,6 +69,38 @@ test('V03 · Back restores filtered results and position', async ({ page, contex
   await capture(page, 'Restored results');
 });
 
+test('V15 · Sort indicator stays inside its track while sliding', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const sort = page.getByRole('group', { name: 'Sort recipes by' });
+  await expect(page.locator('.card').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const name of ['Newest', 'Featured']) {
+    await sort.getByRole('radio', { name }).check();
+    const samples = await sort.evaluate((group) => {
+      const pill = group.querySelector('.seg__pill');
+      const track = group.getBoundingClientRect();
+      const animations = pill.getAnimations();
+      animations.forEach(animation => animation.pause());
+      const outside = [];
+      for (let time = 0; time <= 500; time += 20) {
+        animations.forEach(animation => { animation.currentTime = time; });
+        const { left, right } = pill.getBoundingClientRect();
+        if (left < track.left - 1 || right > track.right + 1) outside.push(time);
+      }
+      animations.forEach(animation => { animation.currentTime = 180; });
+      return { outside, moving: animations.length > 0 };
+    });
+    expect(samples.moving).toBe(true);
+    expect(samples.outside).toEqual([]);
+    await capture(page, 'Indicator sliding toward ' + name);
+    await sort.locator('.seg__pill').evaluate(pill => {
+      pill.getAnimations().forEach(animation => animation.finish());
+    });
+  }
+});
+
 for (const width of [320,390]) {
   test('V04 · Mobile filters at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
