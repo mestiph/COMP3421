@@ -77,28 +77,32 @@ function setTags(db, recipeId, tagIds) {
   for (const t of tagIds) ins.run(recipeId, t);
 }
 
+function commitRecipe(db, images, write) {
+  try {
+    return db.transaction(write).immediate();
+  } catch (err) {
+    if (images) removeFiles(images.imageUrl, images.thumbUrl);
+    throw err;
+  }
+}
+
 // POST /api/recipes (multipart/form-data, optional "image" file)
 router.post('/', requireAuth, limits.creates, recipeImage, async (req, res) => {
   const data = validate(req.body, recipeSchema);
   const db = getDb();
   assertTagsExist(db, data.tagIds);
 
-  const images = req.file ? await processUpload(req.file.buffer) : { imageUrl: null, thumbUrl: null };
-  let recipeId;
-  try {
-    db.transaction(() => {
-      recipeId = db.prepare(`INSERT INTO recipes (author_id, title, cook_time_mins, servings, sidenote, image_url, thumb_url)
-                             VALUES (?, ?, ?, ?, ?, ?, ?)`)
-        .run(req.user.user_id, data.title, data.cookTime, data.servings, data.sidenote, images.imageUrl, images.thumbUrl)
-        .lastInsertRowid;
-      db.prepare('INSERT INTO recipe_details (recipe_id, ingredients_text, instructions_text) VALUES (?, ?, ?)')
-        .run(recipeId, data.ingredients, data.instructions);
-      setTags(db, recipeId, data.tagIds);
-    })();
-  } catch (err) {
-    removeFiles(images.imageUrl, images.thumbUrl); // don't leave orphaned files
-    throw err;
-  }
+  const images = req.file ? await processUpload(req.file.buffer) : null;
+  const recipeId = commitRecipe(db, images, () => {
+    const { lastInsertRowid } = db.prepare(`INSERT INTO recipes (author_id, title, cook_time_mins, servings, sidenote, image_url, thumb_url)
+                                           VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .run(req.user.user_id, data.title, data.cookTime, data.servings, data.sidenote,
+        images?.imageUrl ?? null, images?.thumbUrl ?? null);
+    db.prepare('INSERT INTO recipe_details (recipe_id, ingredients_text, instructions_text) VALUES (?, ?, ?)')
+      .run(lastInsertRowid, data.ingredients, data.instructions);
+    setTags(db, lastInsertRowid, data.tagIds);
+    return lastInsertRowid;
+  });
   res.status(201).json({ recipe: getFull(Number(recipeId), req.user.user_id) });
 });
 
@@ -114,39 +118,31 @@ function loadOwned(req) {
 
 // PUT /api/recipes/:id (multipart/form-data). Send removeImage=true to clear the photo.
 router.put('/:id', requireAuth, recipeImage, async (req, res) => {
-  const existing = loadOwned(req);
+  const { recipe_id: id } = loadOwned(req);
   const data = validate(req.body, { ...recipeSchema, removeImage: [bool(), 'Remove image'] });
   const db = getDb();
   assertTagsExist(db, data.tagIds);
 
-  let imageUrl = existing.image_url;
-  let thumbUrl = existing.thumb_url;
-  let newImages = null;
-  if (req.file) {
-    newImages = await processUpload(req.file.buffer);
-    ({ imageUrl, thumbUrl } = newImages);
-  } else if (data.removeImage) {
-    imageUrl = null;
-    thumbUrl = null;
+  const images = req.file ? await processUpload(req.file.buffer) : null;
+  const replacesPhoto = Boolean(images || data.removeImage);
+  const previous = commitRecipe(db, images, () => {
+    // Another update may have changed the photo while Sharp was running.
+    const current = loadOwned(req);
+    const imageUrl = replacesPhoto ? images?.imageUrl ?? null : current.image_url;
+    const thumbUrl = replacesPhoto ? images?.thumbUrl ?? null : current.thumb_url;
+    db.prepare(`UPDATE recipes SET title = ?, cook_time_mins = ?, servings = ?, sidenote = ?,
+                  image_url = ?, thumb_url = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                WHERE recipe_id = ?`)
+      .run(data.title, data.cookTime, data.servings, data.sidenote, imageUrl, thumbUrl, id);
+    db.prepare('UPDATE recipe_details SET ingredients_text = ?, instructions_text = ? WHERE recipe_id = ?')
+      .run(data.ingredients, data.instructions, id);
+    setTags(db, id, data.tagIds);
+    return current;
+  });
+  if (replacesPhoto) {
+    removeFiles(previous.image_url, previous.thumb_url);
   }
-
-  try {
-    db.transaction(() => {
-      db.prepare(`UPDATE recipes SET title = ?, cook_time_mins = ?, servings = ?, sidenote = ?,
-                    image_url = ?, thumb_url = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-                  WHERE recipe_id = ?`)
-        .run(data.title, data.cookTime, data.servings, data.sidenote, imageUrl, thumbUrl, existing.recipe_id);
-      db.prepare('UPDATE recipe_details SET ingredients_text = ?, instructions_text = ? WHERE recipe_id = ?')
-        .run(data.ingredients, data.instructions, existing.recipe_id);
-      setTags(db, existing.recipe_id, data.tagIds);
-    })();
-  } catch (err) {
-    if (newImages) removeFiles(newImages.imageUrl, newImages.thumbUrl);
-    throw err;
-  }
-  // Old files are only removed once the database update has succeeded.
-  if (imageUrl !== existing.image_url) removeFiles(existing.image_url, existing.thumb_url);
-  res.json({ recipe: getFull(existing.recipe_id, req.user.user_id) });
+  res.json({ recipe: getFull(id, req.user.user_id) });
 });
 
 // DELETE /api/recipes/:id

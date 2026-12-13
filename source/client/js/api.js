@@ -11,8 +11,8 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, url, body) {
-  const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+async function request(method, url, body, { signal } = {}) {
+  const opts = { method, signal, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
   if (body instanceof FormData) {
     opts.body = body; // browser sets multipart boundary
   } else if (body !== undefined) {
@@ -23,7 +23,8 @@ async function request(method, url, body) {
   let res;
   try {
     res = await fetch(url, opts);
-  } catch {
+  } catch (err) {
+    if (signal?.aborted) throw err;
     throw new ApiError(0, { code: 'NETWORK', message: 'Could not reach the server. Check your connection and try again.' });
   }
 
@@ -59,7 +60,7 @@ export const api = {
   deleteAccount: (body) => request('DELETE', '/api/account', body),
 
   // recipes
-  recipes: (params = {}) => request('GET', `/api/recipes${qs(params)}`),
+  recipes: (params = {}, options) => request('GET', `/api/recipes${qs(params)}`, undefined, options),
   recipe: (id) => request('GET', `/api/recipes/${id}`),
   createRecipe: (formData) => request('POST', '/api/recipes', formData),
   updateRecipe: (id, formData) => request('PUT', `/api/recipes/${id}`, formData),

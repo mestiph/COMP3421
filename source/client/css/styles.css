@@ -428,7 +428,8 @@ input.tag-filter__scrollbar:is(:hover, :focus-visible, .is-dragging) {
   .tag-filter__mobile { display: none; }
 }
 .result-line { min-height: 1.4em; margin-bottom: 1rem; color: var(--ink-2); font-family: var(--font-mono); font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; }
-.load-more { display: flex; justify-content: center; margin-top: 2.5rem; }
+.load-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; margin-top: 2.5rem; }
+.load-more > p { text-align: center; }
 
 /* ----------------------------------------------------------------- Cards */
 .card-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.75rem 1.25rem; grid-template-columns: 1fr; }

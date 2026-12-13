@@ -343,11 +343,6 @@ export function setBusy(button, busy) {
   button.setAttribute('aria-busy', String(busy));
 }
 
-export function debounce(fn, ms) {
-  let t;
-  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
-}
-
 // Show/hide password toggle with a morphing eye icon.
 export function passwordToggle(input) {
   const wrap = document.createElement('div');

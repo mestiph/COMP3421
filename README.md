@@ -57,7 +57,7 @@ Open **http://localhost:3000**.
 | `npm run dev` | Start with auto-restart on file changes |
 | `npm run db:init` | Create the database if it doesn't exist |
 | `npm run db:reset` | Drop all tables, re-run schema + seed, and clear uploaded photos |
-| `npm test` | Run the 72 automated tests, including the security checklist (in-memory database, doesn't touch your data) |
+| `npm test` | Run the 76 API and client-state tests against isolated test data |
 
 ## 3. Environment variables
 

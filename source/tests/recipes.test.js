@@ -202,6 +202,47 @@ test('replacing or removing a photo deletes the old files', async () => {
   assert.equal(removed.body.recipe.imageUrl, null);
 });
 
+test('overlapping photo edits clean up the previously committed image pair', async (t) => {
+  const sharp = require('sharp');
+  const alice = await loginAs(app, 'alice');
+  const photo = await makeImage();
+  const edit = title => withFields(alice.put('/api/recipes/1'), { ...validRecipe, title })
+    .attach('image', photo, { filename: 'photo.jpg', contentType: 'image/jpeg' });
+  const before = new Set(uploadedFiles());
+  const original = sharp.prototype.toFile;
+  let markStarted;
+  let releaseWrites;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const release = new Promise(resolve => { releaseWrites = resolve; });
+  let writes = 0;
+  t.mock.method(sharp.prototype, 'toFile', function (...args) {
+    const output = original.apply(this, args);
+    // Hold the first request after it read the recipe and handed both files to Sharp.
+    if (++writes > 2) return output;
+    if (writes === 2) markStarted();
+    return output.then(async result => { await release; return result; });
+  });
+
+  const slow = edit('Last photo edit').then(result => result);
+  try {
+    await started;
+    const fast = await edit('First photo edit');
+    assert.equal(fast.status, 200);
+  } finally {
+    releaseWrites();
+  }
+  const last = await slow;
+  assert.equal(last.status, 200);
+  const current = (await request(app).get('/api/recipes/1')).body.recipe;
+  assert.equal(current.imageUrl, last.body.recipe.imageUrl);
+  const expected = [current.imageUrl, current.thumbUrl].map(url => path.basename(url)).sort();
+  const newFiles = () => uploadedFiles().filter(name => !before.has(name)).sort();
+  for (let attempt = 0; newFiles().length > expected.length && attempt < 20; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.deepEqual(newFiles(), expected);
+});
+
 test('deleting a recipe cascades to favorites, tags and collections', async () => {
   const bob = await loginAs(app, 'bob');
   assert.equal((await bob.delete('/api/recipes/1')).status, 403);

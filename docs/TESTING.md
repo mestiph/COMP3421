@@ -9,7 +9,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | Command | What you can inspect |
 |---|---|
 | `npm run test:ui` | Choose a case by ID, run it and inspect each action and DOM snapshot. |
-| `npm run test:e2e` | Run all 17 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:e2e` | Run all 19 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
 | `npm run test:report` | Open the latest HTML report. Select a case and expand Attachments to see the named screenshots, including passing states. Failed cases also include a trace. |
 | `npm run test:e2e -- --headed -g "V03\|V05"` | Watch navigation and both scrollbar drags in Chrome. A filtered run replaces the report, so rerun the full suite afterward to restore all results. |
 
@@ -27,6 +27,8 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V10 | Save, collect and remove from collection | Recipe More menu, collection before and after removal, and Favorites |
 | V11 | Traverse filters and checklist by keyboard with reduced motion | Checked step and keyboard focus |
 | V12 | Clear an empty search and retry a failed gallery request | Empty, failed and recovered states |
+| V13 | Submit a pending search once, switch filters during a request and navigate away with a search queued | Latest search and tag results |
+| V14 | Fail and retry page two, then open an appended recipe and go Back | Existing cards beside Retry and restored gallery |
 
 **Demo rehearsal.** Open V08 at each width in the interactive runner. Follow the same recipe from the guest gallery to the saved member view and through a reload while cooking. Use V05 in headed mode to inspect continuous pointer movement. Import V03's JSON attachment into Chrome DevTools Performance to inspect the actual navigation recording.
 
@@ -36,16 +38,30 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 file gets a fresh, seeded **in-memory** SQLite database and a temporary upload folder, so tests never
 touch `data/dishmark.db`.
 
-The suite includes 72 API checks and three client-state tests. The client tests cover cancelled and expired save requests, account isolation, changed recipes and malformed storage. The API coverage is summarized below.
+The suite includes 73 API checks and three client-state tests. The client tests cover cancelled and expired save requests, account isolation, changed recipes and malformed storage. The API coverage is summarized below.
 
 | File | What it covers |
 |---|---|
 | `tests/auth.test.js` (8) | `/me` for guests; register validation (all fields at once, password policy); duplicate username 409 (case-insensitive); bcrypt hash stored; httpOnly + SameSite cookie; generic 401 on bad login; logout; tampered cookie ignored |
-| `tests/recipes.test.js` (22) | Card shape; Featured / Quickest / A–Z sorts; invalid sort 400; search by title and ingredient; `%` and SQL-injection strings are harmless; tag filter; pagination; favorites/mine need login; detail + `canEdit`; 400/404 ids; create needs login; server-side validation; unknown tag ids; create with tags; **Sharp pipeline** (3000px JPEG → 1600px WebP + 640×480 thumb, served with `image/webp`); fake image bytes rejected; GIF and over-size rejected; author/admin-only update (403 for others); old photo deleted on replace; delete cascades; admin-only featuring; `featured=1` filter; card ingredient preview skips group headings |
+| `tests/recipes.test.js` (23) | Card shape; Featured / Quickest / A–Z sorts; invalid sort 400; search by title and ingredient; `%` and SQL-injection strings are harmless; tag filter; pagination; favorites/mine need login; detail + `canEdit`; 400/404 ids; create needs login; server-side validation; unknown tag ids; create with tags; **Sharp pipeline** (3000px JPEG → 1600px WebP + 640×480 thumb, served with `image/webp`); fake image bytes rejected; GIF and over-size rejected; author/admin-only update (403 for others); old photos deleted on replacement and overlapping edits; delete cascades; admin-only featuring; `featured=1` filter; card ingredient preview skips group headings |
 | `tests/favorites-collections.test.js` (8) | Favorites need login; idempotent add/remove with correct counts; newest-first list; 404 for missing recipe; full collection CRUD incl. add/remove recipes; unique names per user (409); other users' collections return 404; validation |
 | `tests/security.test.js` (16) | The attack checklist in `docs/SECURITY.md`, one section per item: admin actions refused for guests and users; forged / unsigned / edited session cookies refused; the `.env.example` placeholder can never become the secret (production exits); `ADMIN_PASSWORD` replaces the sample admin password and production refuses it; other users' recipes 403 and collections 404; no secrets in any client file, HttpOnly cookie, no password data in answers; featured flag / author / counts / dates from the browser ignored; negative, zero, fractional, huge and non-numeric numbers 400; role at sign-up ignored (also via `__proto__`); usernames with `<` refused, other text stored as typed, CSP blocks inline scripts; 8 kinds of non-photos refused with nothing written; a 56-megapixel PNG bomb refused; a photo with hidden HTML re-encoded to a clean WebP; 15 path tricks for `.env` and server files; both `.gitignore` files; SQL injection in search, sort, tag, ids, log-in and names |
 | `tests/rate-limits.test.js` (7) | Limits switched on: account locks after 10 wrong passwords (even the right one waits); 30 log-ins per address; 10 sign-ups per address; 30 new items per account; 60 changes per account (other accounts unaffected); 10 password checks; 300 API requests per minute per address while pages still load |
 | `tests/admin-account-security.test.js` (11) | 401 vs 403 on admin routes; tag CRUD + duplicate + invalid characters; deleting a used tag; role change (immediate effect); self-role/self-delete blocked; user delete cascades; change display name/password (old password stops working); account delete needs password and cascades; last admin protected; cross-site POST blocked (403); malformed JSON 400; unknown API route 404 JSON; CSP + nosniff headers; SPA fallback; HTML input stored as text |
+
+### Local SQLite timing
+
+The fixture used 10,012 in-memory recipes, one detail and tag per generated recipe, and favorites on every twelfth generated recipe. Each case ran the existing count and first-page queries with a 12-card page, 10 warmup runs, and 35 timed runs. These measurements cover the server query and serialization only.
+
+| Filter | Median | P95 |
+|---|---:|---:|
+| Featured | 6.51 ms | 8.81 ms |
+| Title substring | 14.03 ms | 15.83 ms |
+| Ingredient substring | 15.61 ms | 17.71 ms |
+| Tag | 8.03 ms | 8.69 ms |
+| Favorites | 6.41 ms | 7.85 ms |
+
+`EXPLAIN QUERY PLAN` showed indexed tag and favorite lookups. Substring search examined candidate recipes and ingredient text, and Featured used a temporary sort for its computed favorite counts. These readings support keeping the existing schema for the current workload.
 
 ## 2. Manual test cases
 

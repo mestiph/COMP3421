@@ -42,19 +42,18 @@ async function processUpload(buffer) {
   const thumbName = `${id}-thumb.webp`;
   const base = sharp(buffer, { failOn: 'error', limitInputPixels: MAX_PIXELS }).rotate(); // apply EXIF orientation
 
-  try {
-    await Promise.all([
-      base.clone()
-        .resize({ width: FULL_WIDTH, height: FULL_WIDTH, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 80 })
-        .toFile(path.join(config.uploadDir, fullName)),
-      base.clone()
-        .resize({ width: THUMB_WIDTH, height: Math.round(THUMB_WIDTH * 0.75), fit: 'cover', position: 'attention' })
-        .webp({ quality: 72 })
-        .toFile(path.join(config.uploadDir, thumbName)),
-    ]);
-  } catch {
-    // A file that passed the header check but is broken further in.
+  const writes = await Promise.allSettled([
+    base.clone()
+      .resize({ width: FULL_WIDTH, height: FULL_WIDTH, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toFile(path.join(config.uploadDir, fullName)),
+    base.clone()
+      .resize({ width: THUMB_WIDTH, height: Math.round(THUMB_WIDTH * 0.75), fit: 'cover', position: 'attention' })
+      .webp({ quality: 72 })
+      .toFile(path.join(config.uploadDir, thumbName)),
+  ]);
+  if (writes.some(({ status }) => status === 'rejected')) {
+    // Wait for both writers before cleaning up partially saved photos.
     removeFiles(fullName, thumbName);
     throw badRequest(UNREADABLE, { image: UNREADABLE });
   }

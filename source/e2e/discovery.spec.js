@@ -155,3 +155,94 @@ test('V12 · Empty search and failed load recover', async ({ page }) => {
   await expect(page.locator('.card').first()).toBeVisible();
   await capture(page,'Recovered results');
 });
+
+test('V13 · Search submits once and cancels stale work', async ({ page }) => {
+  const recipeRequests = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/recipes') recipeRequests.push(new URL(request.url()));
+  });
+  await page.goto('/');
+  await expect(page.locator('.card').first()).toBeVisible();
+  const search = page.getByRole('searchbox');
+  const submit = (value) => search.evaluate((input, query) => {
+    input.value = query;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.form.requestSubmit();
+  }, value);
+  await submit('tomato');
+  await expect(page.locator('[data-result-line]')).toContainText('tomato');
+  // Allow the original debounce interval to elapse before counting requests.
+  await search.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
+  expect(recipeRequests.filter(url => url.searchParams.get('q') === 'tomato')).toHaveLength(1);
+
+  let releaseSlowRequest;
+  const slowRequest = new Promise(resolve => { releaseSlowRequest = resolve; });
+  await page.route('**/api/recipes?**q=unlikely-slow-result**', async route => {
+    await slowRequest;
+    await route.abort().catch(() => {});
+  });
+  try {
+    const started = page.waitForRequest(request => request.url().includes('q=unlikely-slow-result'));
+    await submit('unlikely-slow-result');
+    const superseded = await started;
+    const cancelled = page.waitForEvent('requestfailed', { predicate: request => request === superseded });
+    await search.evaluate(input => {
+      input.value = 'tomato';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('[data-tags] [data-tag="1"]').click();
+    });
+    await cancelled;
+    await expect(page.locator('[data-result-line]')).toContainText('tagged Quick Meal');
+    await expect(page.locator('.card__link').first()).toContainText('Tomato');
+    await capture(page, 'Latest search with tag filter');
+  } finally {
+    releaseSlowRequest();
+  }
+
+  await search.evaluate(input => {
+    input.value = 'discard-on-navigation';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('.card__link').click();
+  });
+  await expect(page.locator('.recipe-title')).toBeVisible();
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
+  await expect(page).toHaveURL(/\/recipes\/1$/);
+  expect(recipeRequests.some(url => url.searchParams.get('q') === 'discard-on-navigation')).toBe(false);
+});
+
+test('V14 · Pagination retry preserves results and Back restores the loaded page', async ({ page }) => {
+  const { getDb } = require('../server/db');
+  const db = getDb();
+  const add = db.prepare('INSERT INTO recipes (author_id, title, cook_time_mins, servings) VALUES (2, ?, 25, 2)');
+  const details = db.prepare('INSERT INTO recipe_details (recipe_id, ingredients_text, instructions_text) VALUES (?, ?, ?)');
+  for (let index = 1; index <= 4; index++) {
+    const { lastInsertRowid } = add.run('Pagination recipe ' + index);
+    details.run(lastInsertRowid, '1 onion', 'Slice and cook.');
+  }
+  await page.goto('/');
+  const cards = page.locator('[data-grid] .card');
+  await expect(cards).toHaveCount(12);
+  const firstBatch = await cards.evaluateAll(items => items.map(item => item.dataset.recipeId));
+  await page.route('**/api/recipes?**page=2**', route => route.abort(), { times: 1 });
+  await page.getByRole('button', { name: 'Show more recipes' }).click();
+  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  await expect(retry).toBeVisible();
+  expect(await cards.evaluateAll(items => items.map(item => item.dataset.recipeId))).toEqual(firstBatch);
+  await capture(page, 'Existing recipes with pagination retry');
+  const retryRequest = page.waitForRequest(request => new URL(request.url()).searchParams.get('page') === '2');
+  await retry.click();
+  await retryRequest;
+  await expect(cards).toHaveCount(16);
+  expect(new Set(await cards.evaluateAll(items => items.map(item => item.dataset.recipeId))).size).toBe(16);
+
+  const lastCard = cards.last().locator('.card__link');
+  await lastCard.scrollIntoViewIfNeeded();
+  const target = await lastCard.getAttribute('href');
+  const before = (await lastCard.boundingBox()).y;
+  await lastCard.click();
+  await page.goBack();
+  await expect(cards).toHaveCount(16);
+  await expect(lastCard).toHaveAttribute('href', target);
+  await expect.poll(async () => Math.abs((await lastCard.boundingBox()).y - before)).toBeLessThan(10);
+  await capture(page, 'Restored gallery after retry');
+});

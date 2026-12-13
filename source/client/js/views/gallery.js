@@ -1,5 +1,5 @@
 // Shared recipe gallery for guests and members.
-import { $, $$, html, render as paint, icons, btnIcon, plural, debounce } from '../dom.js';
+import { $, $$, html, render as paint, icons, btnIcon, plural } from '../dom.js';
 import { api } from '../api.js';
 import { session, tagStore } from '../state.js';
 import { latestProgress } from '../journey.mjs';
@@ -15,7 +15,7 @@ const SORTS = [
 const VIEWS = [{ value: 'all', label: 'All' }, { value: 'favorites', label: 'Favorites' }, { value: 'mine', label: 'Mine' }];
 const PAGE_SIZE = 12;
 
-export async function render({ main, query }) {
+export async function render({ main, query, signal }) {
   const resume = latestProgress(session.user);
   const loggedIn = session.isLoggedIn;
   const state = {
@@ -25,7 +25,8 @@ export async function render({ main, query }) {
     view: loggedIn && ['favorites', 'mine'].includes(query.view) ? query.view : 'all',
     page: 1, total: 0, pages: 1,
   };
-  let requestId = 0;
+  let activeRequest;
+  let searchTimer;
   const cleanups = [];
   const titleFor = () => ({ all: 'All recipes', favorites: 'Your favorites', mine: 'Your recipes' }[state.view]);
   // Coming back to this page (Back button): reload as many "Show more" pages as
@@ -156,14 +157,9 @@ export async function render({ main, query }) {
       chip.setAttribute('aria-pressed', String(chip.dataset.tag === value));
     });
   };
-  const setTag = (value) => {
-    state.tag = Number(value) || null;
-    syncTagControls();
-    load();
-  };
   const tagsReady = tagStore.load().then((t) => {
+    if (signal.aborted) return;
     tags = t;
-    if (state.tag && !tags.some((x) => x.id === state.tag)) state.tag = null;
     const options = [{ id: '', name: 'All tags' }, ...tags];
     const tagButtons = (className) => options.map(({ id, name, recipeCount }) => html`
       <button type="button" class="${className}" data-tag="${id}">
@@ -174,8 +170,9 @@ export async function render({ main, query }) {
     paint(mobileTags, tagButtons('dropdown__item'));
     syncTagControls();
     syncTagScrollbar();
-    if (state.tag && state.total) resultLine.textContent = describe();
-  }).catch(() => { tagsEl.hidden = true; });
+    if (state.tag && !tags.some((tag) => tag.id === state.tag)) return applyFilters({ tag: null });
+    if (state.tag && !activeRequest && resultLine.textContent) resultLine.textContent = describe();
+  }).catch(() => { if (!signal.aborted) tagsEl.hidden = true; });
   const closeTagMenu = (e) => {
     if (tagMenu.open && !tagMenu.contains(e.target)) tagMenu.open = false;
   };
@@ -222,58 +219,96 @@ export async function render({ main, query }) {
     return parts.join(' ');
   }
 
+  function renderMore() {
+    paint(moreEl, state.page < state.pages
+      ? html`<button type="button" class="btn btn--secondary" data-load-more>Show more recipes${btnIcon('arrowDown')}</button>` : '');
+  }
+
   async function load({ append = false, pages = 1 } = {}) {
-    const id = ++requestId;
-    if (!append) { state.page = pages; grid.setAttribute('aria-busy', 'true'); }
-    setQuery({
-      q: state.q, sort: state.sort === 'featured' ? '' : state.sort, tag: state.tag || '',
-      view: state.view === 'all' ? '' : state.view,
-    });
+    if (signal.aborted) return;
+    activeRequest?.abort();
+    const request = new AbortController();
+    activeRequest = request;
+    const isCurrent = () => activeRequest === request && !request.signal.aborted && !signal.aborted;
+    const nextPage = append ? state.page + 1 : 1;
+    grid.setAttribute('aria-busy', 'true');
+    if (!append) {
+      paint(moreEl, '');
+      setQuery({
+        q: state.q, sort: state.sort === 'featured' ? '' : state.sort, tag: state.tag || '',
+        view: state.view === 'all' ? '' : state.view,
+      });
+    }
+
     try {
       const data = await api.recipes({
         q: state.q, sort: state.sort, tag: state.tag || '',
-        // A fresh load may fetch several pages at once (see restoredPages).
-        page: append ? state.page : 1, limit: append ? PAGE_SIZE : PAGE_SIZE * state.page,
+        page: nextPage, limit: append ? PAGE_SIZE : PAGE_SIZE * pages,
         favorites: state.view === 'favorites', mine: state.view === 'mine',
-      });
-      if (id !== requestId) return; // a newer request superseded this one
+      }, { signal: request.signal });
+      if (!isCurrent()) return;
+
       state.total = data.total;
       state.pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
-      state.page = Math.min(state.page, state.pages);
+      state.page = Math.min(append ? nextPage : pages, state.pages);
       savePages(state.page);
-      const items = data.recipes.length ? html`${data.recipes.map(recipe => recipeCard(recipe))}` : emptyState();
-      if (append && data.recipes.length) grid.insertAdjacentHTML('beforeend', items.toString());
-      else if (!append) paint(grid, items);
+      const cards = html`${data.recipes.map(recipe => recipeCard(recipe))}`;
+      if (append) grid.insertAdjacentHTML('beforeend', cards.toString());
+      else paint(grid, data.recipes.length ? cards : emptyState());
       resultLine.textContent = data.total ? describe() : '';
-      paint(moreEl, state.page < state.pages
-        ? html`<button type="button" class="btn btn--secondary" data-load-more>Show more recipes${btnIcon('arrowDown')}</button>` : '');
+      renderMore();
     } catch (err) {
-      if (id !== requestId) return;
-      paint(grid, html`<li class="empty"><h2>Recipes didn't load</h2><p>${err.message}</p>
-        <button type="button" class="btn btn--secondary" data-retry>Try again</button></li>`);
-      resultLine.textContent = '';
+      if (!isCurrent()) return;
+      if (append) {
+        paint(moreEl, html`<p role="alert">More recipes didn't load. ${err.message}</p>
+          <button type="button" class="btn btn--secondary" data-load-more>Retry</button>`);
+      } else {
+        paint(grid, html`<li class="empty"><h2>Recipes didn't load</h2><p>${err.message}</p>
+          <button type="button" class="btn btn--secondary" data-retry="${pages}">Try again</button></li>`);
+        resultLine.textContent = '';
+      }
     } finally {
-      if (id === requestId) grid.setAttribute('aria-busy', 'false');
+      if (isCurrent()) {
+        activeRequest = undefined;
+        grid.setAttribute('aria-busy', 'false');
+      }
     }
   }
 
-  // ---- Search with the magnifier that morphs into a clear button ----
-  const syncSearchIcon = () => {
-    const has = !!searchInput.value;
-    searchForm.classList.toggle('has-value', has);
-    clearBtn.disabled = !has;
-    if (has) clearBtn.removeAttribute('aria-hidden'); else clearBtn.setAttribute('aria-hidden', 'true');
-  };
-  const onSearch = debounce(() => { state.q = searchInput.value.trim(); load(); }, 260);
-  searchInput.addEventListener('input', () => { syncSearchIcon(); onSearch(); });
-  searchForm.addEventListener('submit', (e) => { e.preventDefault(); state.q = searchInput.value.trim(); load(); });
-  clearBtn.addEventListener('click', () => {
+  // ---- Search and filters ----
+  function applyFilters(changes = {}) {
+    clearTimeout(searchTimer);
+    const next = { q: searchInput.value.trim(), ...changes };
+    if (signal.aborted || Object.entries(next).every(([key, value]) => state[key] === value)) return;
+    Object.assign(state, next);
+    titleEl.textContent = titleFor();
+    syncTagControls();
+    savePages(1);
+    return load();
+  }
+
+  function syncSearchIcon() {
+    const hasSearch = Boolean(searchInput.value);
+    searchForm.classList.toggle('has-value', hasSearch);
+    clearBtn.disabled = !hasSearch;
+    if (hasSearch) clearBtn.removeAttribute('aria-hidden');
+    else clearBtn.setAttribute('aria-hidden', 'true');
+  }
+
+  function clearSearch(changes) {
     searchInput.value = '';
     syncSearchIcon();
-    state.q = '';
-    load();
+    applyFilters(changes);
     searchInput.focus();
+  }
+
+  searchInput.addEventListener('input', () => {
+    syncSearchIcon();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => applyFilters(), 260);
   });
+  searchForm.addEventListener('submit', (e) => { e.preventDefault(); applyFilters(); });
+  clearBtn.addEventListener('click', () => clearSearch());
 
   mobileSort.addEventListener('change', () => {
     const radio = [...main.querySelectorAll('input[name="sort"]')].find(input => input.value === mobileSort.value);
@@ -284,18 +319,16 @@ export async function render({ main, query }) {
   main.addEventListener('change', (e) => {
     const { name, value } = e.target;
     if (name === 'sort') {
-      state.sort = value;
       mobileSort.value = value;
-      syncTagControls();
-      load();
+      applyFilters({ sort: value });
     }
-    if (name === 'view') { state.view = value; titleEl.textContent = titleFor(); load(); }
+    if (name === 'view') applyFilters({ view: value });
   });
 
-  main.addEventListener('click', async (e) => {
+  main.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-tag]');
     if (chip) {
-      setTag(chip.dataset.tag);
+      applyFilters({ tag: Number(chip.dataset.tag) || null });
       if (mobileTags.contains(chip)) {
         tagMenu.open = false;
         tagTrigger.focus({ preventScroll: true });
@@ -304,17 +337,21 @@ export async function render({ main, query }) {
     }
     const more = e.target.closest('[data-load-more]');
     if (more) {
+      if (searchInput.value.trim() !== state.q) { applyFilters(); return; }
       more.disabled = true;
-      state.page += 1;
-      await load({ append: true });
+      load({ append: true });
       return;
     }
     if (e.target.closest('[data-clear]')) {
-      state.q = ''; state.tag = null; searchInput.value = '';
-      syncSearchIcon(); syncTagControls(); load(); searchInput.focus();
+      clearSearch({ tag: null });
       return;
     }
-    if (e.target.closest('[data-retry]')) { load(); return; }
+    const retry = e.target.closest('[data-retry]');
+    if (retry) {
+      if (searchInput.value.trim() !== state.q) applyFilters();
+      else { clearTimeout(searchTimer); load({ pages: Number(retry.dataset.retry) }); }
+      return;
+    }
     const setView = e.target.closest('[data-set-view]');
     if (setView) {
       const radio = $(`input[name="view"][value="${setView.dataset.setView}"]`, main);
@@ -341,6 +378,11 @@ export async function render({ main, query }) {
   };
   document.addEventListener('keydown', onKey);
 
+  signal.addEventListener('abort', () => {
+    clearTimeout(searchTimer);
+    activeRequest?.abort();
+  }, { once: true });
+
   // Wait for every section that changes the page's height, so the router can
   // restore the scroll position exactly (Back lands on the recipe you opened).
   await Promise.all([load({ pages: restoredPages }), tagsReady]);
@@ -348,6 +390,5 @@ export async function render({ main, query }) {
   return () => {
     cleanups.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
     document.removeEventListener('keydown', onKey);
-    requestId++;
   };
 }

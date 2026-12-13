@@ -1,7 +1,7 @@
 // History-API router for the single-page client.
 // Each route maps a path pattern to a view module exporting
 //   render(ctx) -> optional cleanup function
-// where ctx = { main, params, query, navigate, isStale }.
+// where ctx = { main, params, query, navigate, isStale, signal }.
 //
 // Pages fade in quickly. When both ends of a shared recipe photo are available,
 // the View Transitions API moves it between them. Reduced motion swaps instantly.
@@ -19,6 +19,7 @@ import { reduceMotion, wait } from './motion.js';
 const routes = [];
 let cleanup = null;
 let navToken = 0;
+let viewController;
 let currentPath = location.pathname;
 let currentUrl = location.pathname + location.search;
 let lastClicked = null;
@@ -165,6 +166,9 @@ const cameBackFromHistory = () => performance.getEntriesByType?.('navigation')[0
 
 async function resolve({ initial = false, pop = false } = {}) {
   const token = ++navToken;
+  viewController?.abort();
+  const controller = new AbortController();
+  viewController = controller;
   const host = $('#main');
   // Each view gets a fresh container, so its event listeners are discarded
   // together with its DOM when the next view renders.
@@ -216,7 +220,9 @@ async function resolve({ initial = false, pop = false } = {}) {
     host.replaceChildren(main);
     if (!initial) window.scrollTo(0, 0);
     try {
-      const result = await view.render({ main, params, query, navigate, isStale: () => token !== navToken });
+      const result = await view.render({
+        main, params, query, navigate, isStale: () => token !== navToken, signal: controller.signal,
+      });
       if (token !== navToken) { if (typeof result === 'function') result(); return; }
       cleanup = typeof result === 'function' ? result : null;
     } catch (err) {
