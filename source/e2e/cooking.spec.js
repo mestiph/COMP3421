@@ -46,7 +46,6 @@ for (const width of [1280,390]) {
     await startUnsaved(page);
     await page.setViewportSize({width, height: 844});
     await page.goto('/');
-    await page.getByRole('link',{name:'Browse recipes',exact:true}).click();
     const ribbon = page.locator('[data-grid] [data-favorite="1"]');
     await ribbon.click();
     await submitLogin(page);

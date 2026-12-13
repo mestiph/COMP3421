@@ -8,10 +8,10 @@ ingredients, steps and a cook's note, save favorites with the bookmark ribbon, g
 private collections, and add your own recipes with a photo straight from your phone. The server
 resizes and compresses photos automatically.
 
-The interface uses a bold red / navy / cream design system with a full interaction layer: custom cursor,
-pointer-reactive hero, a "sauce trail" brush stroke in the "Why DishMark" section, tilt cards, three kinds of
-page transition (a liquid wave, an ink circle from the button you pressed, and a flying recipe photo), carousel,
-tabs, drawer, toasts and more. Going back to the recipe list returns you to the recipe you opened.
+The homepage opens directly on the recipe gallery for guests and signed-in members. Search,
+filters and sorting help people find a dish. Going back from a recipe restores the previous
+gallery position. The interface uses a cream, navy and chili-red palette with recipe photography.
+
 See **`docs/DESIGN.md`** for what each effect does, where it lives in the code, and how it stays usable with
 reduced motion, touch screens and keyboards.
 
@@ -153,9 +153,7 @@ Not deployed yet. See `docs/DEPLOYMENT.md` for Render/Railway steps. Add the pub
 - Opening a link to a recipe that was deleted shows the app's 404 page; the browser console also logs the API's 404 response, which is expected.
 - Sessions use a cookie with `SameSite=Lax` plus an Origin check instead of CSRF tokens.
 - Page transitions use the View Transitions API (Chrome, Edge, Safari). Other browsers get a simple fade-in.
-- The custom cursor, sauce trail, tilt and magnetic effects only run with a mouse or trackpad, and are off when
-  the operating system's "Reduce motion" setting is on. The sauce trail only appears in the home page's
-  "Why DishMark" section, which is shown to guests.
+- The custom cursor, tilt and magnetic effects require a mouse or trackpad. Reduce Motion simplifies the interaction effects.
 
 ## 10. Third-party assets and licences
 
@@ -168,5 +166,3 @@ Not deployed yet. See `docs/DEPLOYMENT.md` for Render/Railway steps. Add the pub
 | npm packages: express, better-sqlite3, bcryptjs, jsonwebtoken, cookie-parser, multer, sharp, helmet, express-rate-limit, dotenv, supertest | MIT / Apache-2.0 (see each package's licence in `node_modules`) |
 
 Icons (including the bookmark ribbon) are inline SVGs drawn for this project. No templates or UI libraries were used.
-The visual direction was inspired by a reference video of an agency website supplied by the team; no code,
-images or text were taken from it.

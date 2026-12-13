@@ -68,14 +68,13 @@ export async function render({ main, params, navigate }) {
 
   const steps = recipe.instructions.split('\n').map(cleanStep).filter(Boolean);
   const isAdmin = session.isAdmin;
-  const browseHref = session.isLoggedIn ? '/' : '/#recipes';
   const canWake = 'wakeLock' in navigator;
   const time = bigTime(recipe.cookTimeMins);
 
   paint(main, html`
     <div class="wrap page">
       <div class="page-nav">
-        <a class="back-link" href="${browseHref}" data-back>${icons.back}All recipes</a>
+        <a class="back-link" href="/" data-back>${icons.back}All recipes</a>
         <span class="label">Recipe / ${pad2(recipe.id)}</span>
       </div>
 
@@ -151,7 +150,7 @@ export async function render({ main, params, navigate }) {
 
             ${steps.length ? html`<div class="method__end">
               <p>That's it. Enjoy your ${recipe.title.toLowerCase()}.</p>
-              <a class="btn btn--primary" href="${browseHref}" data-back>Find another recipe${btnIcon('arrow')}</a>
+              <a class="btn btn--primary" href="/" data-back>Find another recipe${btnIcon('arrow')}</a>
             </div>` : ''}
           </section>
         </div>

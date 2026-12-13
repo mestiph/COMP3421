@@ -159,8 +159,6 @@ em { font-style: italic; }
 .btn--red:hover { --btn-bg: var(--red-deep); }
 .btn--cream { --btn-bg: var(--cream); --btn-fg: var(--navy); --btn-icon-bg: var(--navy); --btn-icon-fg: var(--cream); }
 .btn--cream:hover { --btn-bg: #fff; }
-.btn--ghost-cream { --btn-bg: transparent; --btn-fg: var(--cream); --btn-bd: var(--cream); }
-.btn--ghost-cream:hover { --btn-bg: var(--cream); --btn-fg: var(--navy); }
 .btn--secondary { --btn-bg: transparent; --btn-fg: var(--navy); --btn-bd: var(--navy); }
 .btn--secondary:hover { --btn-bg: var(--navy); --btn-fg: var(--cream); }
 .btn--ghost { --btn-bg: transparent; --btn-fg: var(--navy); }
@@ -339,80 +337,8 @@ em { font-style: italic; }
 .footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1.25rem; padding-bottom: 1.5rem; font-size: .9rem; }
 .footer__note { color: rgba(239, 234, 224, .8); }
 
-/* ------------------------------------------------------------------ Hero */
-.hero { position: relative; overflow: hidden; background: var(--red); color: var(--cream); }
-.hero__inner { position: relative; padding-top: 1.1rem; padding-bottom: clamp(2rem, 5vw, 3.5rem); }
-.hero__giant { position: relative; margin: clamp(1rem, 3vw, 2rem) 0 clamp(1.5rem, 4vw, 2.75rem); line-height: .8; user-select: none; }
-.giant {
-  display: inline-block; white-space: nowrap; color: var(--navy);
-  font-family: var(--font-display); font-weight: 900; text-transform: uppercase;
-  letter-spacing: -0.065em; line-height: .8; padding-right: .06em;
-  transition: none; /* sized by JS (fitGiant); must never animate */
-}
-.giant--checker { position: absolute; left: 0; top: 0; }
-.hero__bottom { position: relative; z-index: 3; display: grid; gap: 1.5rem; align-items: end; }
-.hero__title {
-  color: var(--cream); font-family: var(--font-display); font-weight: 850;
-  font-size: clamp(2.3rem, 5.4vw, 4.6rem); line-height: .93; letter-spacing: -0.045em;
-}
-.hero__title:focus { outline: none; }
-.hero__title em { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
-.hero__aside p { max-width: 47ch; font-size: 1.08rem; }
-.hero__ctas { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
-@media (min-width: 56rem) { .hero__bottom { grid-template-columns: 1.35fr 1fr; gap: 3rem; } }
-
-/* ------------------------------------------------------------- Statement */
-.statement { position: relative; padding: clamp(3rem, 8vw, 6rem) 0; }
-.statement > .wrap { position: relative; z-index: 1; }
-.statement__grid { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
-.statement__text { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.6rem, 7.2vw, 6.2rem); line-height: .9; letter-spacing: -0.055em; }
-.statement__text em { font-family: var(--font-serif); font-weight: 400; color: var(--red); letter-spacing: -0.02em; }
-/* Cream edge: invisible on the page, keeps the red word legible when the sauce trail passes behind it */
-.statement__text em { -webkit-text-stroke: .08em var(--cream); paint-order: stroke fill; }
-.statement__aside { font-size: 1.12rem; max-width: 44ch; }
-@media (min-width: 56rem) { .statement__grid { grid-template-columns: 1.7fr 1fr; align-items: end; gap: 3rem; } }
-
-/* ------------------------------------------------------- Featured slides */
-.featured { padding: clamp(2.5rem, 6vw, 4.5rem) 0 .5rem; }
-.carousel__controls { display: flex; align-items: center; gap: .75rem; }
-.carousel__count { font-family: var(--font-mono); font-size: .85rem; letter-spacing: .05em; min-width: 4.5rem; text-align: center; }
-.carousel__count [data-current] { display: inline-block; }   /* so the number can roll */
-.carousel__track {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
-  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
-}
-.carousel__track::-webkit-scrollbar { display: none; }
-.carousel__track:focus-visible { outline-offset: -4px; }
-/* Dragging and gliding move the track by hand, so snapping waits until they end */
-.carousel__track.is-dragging, .carousel__track.is-gliding { scroll-snap-type: none; }
-.carousel__track.is-dragging { user-select: none; }
-/* how far the panels give when pulled past the first or last one (carousel.js) */
-.carousel__track > .slide { translate: var(--rubber, 0px) 0; }
-.slide {
-  position: relative; overflow: hidden; scroll-snap-align: start;
-  display: grid; gap: 2rem; align-items: center;
-  min-height: min(38rem, 82vh); padding: clamp(2rem, 5vw, 4rem) max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter)));
-}
-.slide--red { background: var(--red); color: var(--cream); }
-.slide--navy { background: var(--navy); color: var(--cream); }
-.slide--cream { background: var(--paper); color: var(--navy); }
-.slide__text { position: relative; z-index: 2; display: grid; gap: 1rem; justify-items: start; align-content: center; }
-.slide__title { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.4rem, 6vw, 5.2rem); line-height: .9; letter-spacing: -0.055em; max-width: 12ch; }
-.slide__desc { max-width: 40ch; font-size: 1.05rem; }
-.slide__meta { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .06em; }
-.slide__art { display: grid; place-items: center; }
-.slide__frame { width: min(92%, 30rem); perspective: 900px; }
-.slide__media { aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: var(--sand); box-shadow: 0 34px 50px -24px rgba(14, 19, 34, .6); }
-.slide__media img { width: 100%; height: 100%; object-fit: cover; }
-.carousel__dots { display: flex; justify-content: center; gap: .25rem; padding-top: 1rem; }
-.carousel__dot { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; cursor: pointer; }
-.carousel__dot span { display: block; width: 22px; height: 4px; border-radius: 4px; background: var(--line-strong); transition: width .45s var(--ease), background-color .3s; }
-.carousel__dot[aria-current="true"] span { width: 44px; background: var(--red); }
-@media (min-width: 56rem) { .slide { grid-template-columns: 1fr 1.1fr; gap: 3rem; } }
-
 /* ------------------------------------------------------------- Browse UI */
-.results { padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(3rem, 8vw, 6rem); scroll-margin-top: calc(var(--header-h) + .5rem); }
-.results--home { padding-top: clamp(1.25rem, 3vw, 2rem); }
+.results { padding: clamp(1.25rem, 3vw, 2rem) 0 clamp(3rem, 8vw, 6rem); scroll-margin-top: calc(var(--header-h) + .5rem); }
 .toolbar { display: grid; gap: .75rem; margin-bottom: 1rem; }
 .toolbar__end { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 @media (min-width: 64rem) { .toolbar { grid-template-columns: minmax(16rem, 1fr) auto auto; align-items: center; } }
@@ -889,7 +815,12 @@ a.stat:hover { color: var(--navy); border-color: var(--navy); }
 .lost { position: relative; overflow: hidden; background: var(--red); color: var(--cream); }
 .lost__inner { position: relative; display: grid; gap: 2rem; padding-top: 2.5rem; padding-bottom: 4.5rem; }
 .lost__code { position: relative; line-height: .8; user-select: none; }
-.lost__code .giant { font-size: clamp(9rem, 36vw, 28rem); }
+.lost__code .giant {
+  display: inline-block; white-space: nowrap; color: var(--navy);
+  font-family: var(--font-display); font-size: clamp(9rem, 36vw, 28rem); font-weight: 900;
+  letter-spacing: -0.065em; line-height: .8; padding-right: .06em;
+}
+.giant--checker { position: absolute; left: 0; top: 0; }
 .lost__text { position: relative; z-index: 2; display: grid; gap: 1rem; justify-items: start; max-width: 36rem; }
 .lost__text .display-title { color: var(--cream); }
 .lost__text .display-title em { color: var(--navy); }
@@ -904,9 +835,6 @@ a.stat:hover { color: var(--navy); border-color: var(--navy); }
 .skeleton--card span:nth-child(1) { height: 1.4rem; width: 80%; }
 .skeleton--card span:nth-child(2) { width: 50%; }
 .skeleton--card span:nth-child(3) { width: 35%; }
-.skeleton--slide { display: grid; align-content: center; gap: 1rem; height: min(30rem, 70vh); padding: 3rem; border-radius: 0; }
-.skeleton--slide span { display: block; height: 1.2rem; width: 30%; border-radius: 999px; background: rgba(14, 19, 34, .07); }
-.skeleton--slide span:nth-child(2) { height: 4rem; width: 55%; }
 .skeleton--line { height: 1rem; margin: .5rem 0; border-radius: 999px; }
 .skeleton--title { height: 3.4rem; margin: .6rem 0; border-radius: 12px; }
 .skeleton--hero { aspect-ratio: 4 / 3; border-radius: var(--radius-l); }

@@ -230,7 +230,7 @@ async function resolve({ initial = false, pop = false } = {}) {
     }
     if (token !== navToken) return;
     // Back/Forward: return to the item you opened. A link with a #section
-    // (e.g. "All recipes" -> /#recipes) lands on that section.
+    // lands on that section.
     const item = restoring ? restoreScroll(history.state) : null;
     if (item) focusTarget = item.matches('a[href]') ? item : item.querySelector('a[href]');
     else if (hash && !restoring) {

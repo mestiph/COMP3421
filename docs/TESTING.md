@@ -9,13 +9,13 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | Command | What you can inspect |
 |---|---|
 | `npm run test:ui` | Choose a case by ID, run it and inspect each action and DOM snapshot. |
-| `npm run test:e2e` | Run all 16 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:e2e` | Run all 17 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
 | `npm run test:report` | Open the latest HTML report. Select a case and expand Attachments to see the named screenshots, including passing states. Failed cases also include a trace. |
 | `npm run test:e2e -- --headed -g "V03\|V05"` | Watch navigation and both scrollbar drags in Chrome. A filtered run replaces the report, so rerun the full suite afterward to restore all results. |
 
 | ID | Implemented browser check | Visible evidence |
 |---|---|---|
-| V01 | Guest introduction and Browse recipes | Hero and gallery |
+| V01 | Guests land on the gallery at laptop and phone widths | First viewport |
 | V02 | Sign in, reload and stay at the top on laptop and phone | First viewport |
 | V03 | Search, tag, sort, open and go Back | Restored results and Chrome Performance trace JSON |
 | V04 | Open tag list and select Gluten-Free at 320px and 390px | Open and selected states |
@@ -92,11 +92,8 @@ Checked in Chrome at 1440×900, 390×844 with touch emulation, and with "Reduce 
 | # | Area | Steps | Expected | Result |
 |---|---|---|---|---|
 | E1 | Cursor | Move the mouse over a card, the ribbon, the photo drop zone, a text field | Red arrow; "Open" / "Save" / "Upload" tags; normal I-beam in text fields; arrow turns navy on red | Pass |
-| E2 | Sauce trail | As a guest, move the mouse across the "Why DishMark" statement, then over the hero and the recipe grid | Red stroke follows and retracts inside the statement only, behind the words (text stays on top); no trail anywhere else | Pass (re-checked 27 Nov, second round) |
-| E3 | Hero | Hover the giant DISHMARK | Checkerboard appears inside the letters around the pointer | Pass |
 | E4 | Card | Hover a card | Tilts, glare + red edge light follow the pointer, ingredients slide up, title underline draws | Pass |
 | E5 | Tooltip | Hover a ribbon, then Tab to an icon button | Tooltip after a pause on hover, immediately on keyboard focus; Esc hides it | Pass |
-| E6 | Carousel | Next/previous, dots, ←/→ on the focused track; with the mouse: a slow short drag (about 12% of a panel), a quick flick, a small drag then hold still, and pulling right on the first panel | Every change glides (no instant jump); the short drag and the flick move on, the small drag eases back, the first panel gives a little and springs back; counter rolls, dots update, numbers drift (depth) | Pass (30 Nov, checked frame by frame) |
 | E7 | Grid ↔ List | Switch layout, hover list rows | Items slide to their new places; rows fill red; photo floats beside the pointer and leans with speed | Pass |
 | E8 | Page transitions | (a) Open a recipe from a card, then "All recipes"; (b) click Collections in the header, then the browser's Back; (c) click New recipe; (d) log in | (a) photo flies card → header and back with rounded corners both ways, old page drops away, new page rises in; (b) red wave top right → bottom left, then bottom left → top right on Back; (c, d) new page grows in a circle from the button pressed; header stays put; no blank frame | Pass (30 Nov, frame by frame at 1x and 2x pixel density) |
 | E9 | Dropdown | Open the account menu with the mouse and with ↓ / arrows / Esc | Animated open; focus moves through items; Esc returns focus to the button | Pass |
@@ -105,12 +102,12 @@ Checked in Chrome at 1440×900, 390×844 with touch emulation, and with "Reduce 
 | E12 | Success / error | Submit an empty form; then a valid one; save a favorite | Shake + red pulse + inline messages; button turns green with a tick; sauce-dot burst on save | Pass |
 | E13 | Toast | Log in; trigger several actions; hover a toast; swipe one | Pill toasts match the buttons (round badge, Inter Tight); errors are red; countdown ring around ✕ pauses on hover; max 3 stacked; swipe dismisses; others slide into the gap | Pass (30 Nov) |
 | E14 | Tabs / accordion | Account: switch tabs with mouse and ←/→; open/close the danger zone | Indicator slides; no scrollbar flashes under the tabs; panel slides in; accordion animates height, + morphs to − | Pass (30 Nov: strip is briefly 8 px wider than its box during the overshoot, no scrollbar shown) |
-| E15 | Reduced motion | Emulate "Reduce motion", reload, browse | No movement; all text visible; no trail, no magnet pull; everything still works | Pass |
-| E16 | Touch | Phone with touch emulation | No custom cursor, trail, tilt or magnets; drawer, sheet, swipe and ripples work; no sideways scroll | Pass |
-| E17 | Magnetic | Move the mouse next to "Browse recipes" (hero), then 60 px away | Pulls at most 6 px while the pointer is on or within 12 px of it; springs back when you move away; no other button moves | Pass (6 px at the edge, 0 px at 60 px) |
-| E18 | Back to the list | Scroll to Browse (04), open the 6th card; come back with (a) the browser's Back, (b) "All recipes", (c) "Find another recipe" | Each time the list is back where it was, with the card you opened in the same spot and keyboard focus on its link | Pass (card top 155 px before and after, guest and logged in) |
+| E15 | Reduced motion | Emulate "Reduce motion", reload, browse | No movement; all text visible, no magnet pull; everything still works | Pass |
+| E16 | Touch | Phone with touch emulation | Drawer, sheets and press feedback work, with no sideways page scroll | Pass |
+| E17 | Magnetic | Move the mouse next to "Add a recipe" (footer), then 60 px away | Pulls at most 6 px while the pointer is on or within 12 px of it; springs back when you move away; no other button moves | Pass (6 px at the edge, 0 px at 60 px) |
+| E18 | Back to the list | Scroll down the gallery and open the sixth card; come back with (a) the browser's Back, (b) "All recipes", (c) "Find another recipe" | Each time the list is back where it was, with the card you opened in the same spot and keyboard focus on its link | Pass (card top 155 px before and after, guest and logged in) |
 | E19 | Back after "Show more" | With more than 12 recipes, press **Show more**, open a card from the second page, then "All recipes" | Both pages are loaded again and the card is in the same spot | Pass (16 recipes; card top 457 px before and after) |
-| E20 | Back without history | Open a recipe link directly (new tab), then "All recipes" | Lands on the Browse section (04), not the top of the home page | Pass |
+| E20 | Back without history | Open a recipe link directly (new tab), then "All recipes" | Lands at the top of the recipe gallery | Recheck on the current build |
 | E21 | Back after reload | Open a recipe from the list, reload the page, then "All recipes" | The list comes back where it was (restored after a full page load) | Pass |
 | E22 | Skip link | Press Tab on a fresh page, then Enter on "Skip to content" | Focus moves to the content; the page does not reload or re-render | Pass |
 | E23 | Collection dialog feedback | On a recipe, **Add to collection**, tick a collection, then press **Done** straight away | "Added to …" appears as a green status line inside the dialog; nothing covers **Done**, which closes the dialog at once (before this fix, a toast sat on top of **Done** for about 4 s) | Pass (28 Nov) |

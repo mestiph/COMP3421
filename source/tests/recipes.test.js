@@ -225,7 +225,7 @@ test('only admins can feature recipes', async () => {
   assert.equal(res.body.recipe.isFeatured, true);
 });
 
-// ---------- Featured filter & card preview (home carousel / hover reveal) ----------
+// ---------- Featured filter & card preview ----------
 test('featured=1 returns only featured recipes', async () => {
   const res = await request(app).get('/api/recipes?featured=1');
   assert.equal(res.status, 200);

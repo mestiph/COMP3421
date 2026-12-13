@@ -78,7 +78,7 @@ export async function render({ main, params, navigate }) {
   paint(main, html`
     <div class="wrap page">
       <div class="page-nav">
-        <a class="back-link" href="${editing ? `/recipes/${r.id}` : '/#recipes'}" data-back>${icons.back}${editing ? 'Back to recipe' : 'All recipes'}</a>
+        <a class="back-link" href="${editing ? `/recipes/${r.id}` : '/'}" data-back>${icons.back}${editing ? 'Back to recipe' : 'All recipes'}</a>
         <span class="label">${editing ? `Edit / ${pad2(r.id)}` : 'New / Recipe'}</span>
       </div>
       <div class="page-head">

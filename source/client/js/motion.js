@@ -157,24 +157,4 @@ export function splitWords(el, { delay = 0 } = {}) {
   return el;
 }
 
-// Adds .is-in to [data-reveal] elements when they scroll into view (once).
-export function observeReveals(root = document) {
-  const els = [...root.querySelectorAll('[data-reveal]:not(.is-in)')];
-  if (!els.length) return () => {};
-  if (reduceMotion() || !('IntersectionObserver' in window)) {
-    els.forEach((el) => el.classList.add('is-in'));
-    return () => {};
-  }
-  const io = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-in');
-        io.unobserve(entry.target);
-      }
-    }
-  }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
-  els.forEach((el) => io.observe(el));
-  return () => io.disconnect();
-}
-
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -1,14 +1,12 @@
-// Home opens with the showcase for guests and the recipe browser for members.
-import { $, $$, html, render as paint, icons, btnIcon, plural, pad2, debounce, formatMinutes } from '../dom.js';
+// Shared recipe gallery for guests and members.
+import { $, $$, html, render as paint, icons, btnIcon, plural, debounce } from '../dom.js';
 import { api } from '../api.js';
 import { session, tagStore } from '../state.js';
 import { latestProgress } from '../journey.mjs';
 import { setQuery } from '../router.js';
 import { recipeCard, indexRow, previewMedia, loadingCards, bindFavoriteToggles } from '../components/card.js';
 import { segmented, initSegmented } from '../components/segmented.js';
-import { initCarousel } from '../components/carousel.js';
-import { attachTrail } from '../effects/trail.js';
-import { flip, removeWithFlip, splitWords, observeReveals, finePointer, reduceMotion, lerp, clamp } from '../motion.js';
+import { flip, removeWithFlip, finePointer, reduceMotion, lerp, clamp } from '../motion.js';
 
 const SORTS = [
   { value: 'featured', label: 'Featured' }, { value: 'quickest', label: 'Quickest' },
@@ -17,98 +15,6 @@ const SORTS = [
 const VIEWS = [{ value: 'all', label: 'All' }, { value: 'favorites', label: 'Favorites' }, { value: 'mine', label: 'Mine' }];
 const LAYOUTS = [{ value: 'grid', label: 'Grid view', icon: icons.grid }, { value: 'index', label: 'List view', icon: icons.list }];
 const PAGE_SIZE = 12;
-const TONES = ['red', 'navy', 'cream'];
-const SURFACE = { red: 'red', navy: 'dark', cream: 'light' };
-
-// ---------------------------------------------------------------- sections
-function hero(deep) {
-  return html`<section class="hero" data-surface="red">
-    <div class="wrap hero__inner">
-      <div class="hero__giant" aria-hidden="true" data-giant data-spot>
-        <span class="giant">DishMark</span>
-        <span class="giant giant--checker">DishMark</span>
-      </div>
-      <div class="hero__bottom">
-        <h1 class="${deep ? '' : 'page-title '}hero__title" tabindex="-1" data-hero-title>Find recipes, save your favorites, and <em>pick up where you left off while cooking.</em></h1>
-        <div class="hero__aside">
-          <p>Search by dish or ingredient. Keep recipes you love in a collection of your own.</p>
-          <div class="hero__ctas">
-            <a class="btn btn--cream" href="#recipes" data-scroll-to data-magnetic>Browse recipes${btnIcon('arrowDown')}</a>
-            <a class="btn btn--ghost-cream" href="/register">Create account</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>`;
-}
-
-function statement() {
-  return html`<section class="statement" aria-labelledby="statement-title" data-trail>
-    <div class="wrap">
-      <p class="label">Why DishMark</p>
-      <div class="statement__grid">
-        <h2 id="statement-title" class="statement__text" data-reveal data-split>Start with what’s <em>in the fridge.</em></h2>
-        <p class="statement__aside" data-reveal>Search for an ingredient you have or filter by tags like Quick Meal and Vegetarian. As you cook, check off ingredients and steps, and use Keep screen on if your browser supports it.</p>
-      </div>
-    </div>
-  </section>`;
-}
-
-function slide(r, i, n) {
-  const tone = TONES[i % TONES.length];
-  const btnTone = { red: 'btn--cream', navy: 'btn--red', cream: 'btn--primary' }[tone];
-  return html`<article class="slide slide--${tone}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${n}"
-      data-surface="${SURFACE[tone]}" data-vt-scope data-anchor="f${r.id}">
-    <div class="slide__text">
-      <h3 class="slide__title">${r.title}</h3>
-      ${r.ingredientsPreview?.length ? html`<p class="slide__desc">Made with ${r.ingredientsPreview.join(', ')}.</p>` : ''}
-      <p class="slide__meta">${formatMinutes(r.cookTimeMins).toUpperCase()} / SERVES ${r.servings} / BY ${r.author.displayName.toUpperCase()}</p>
-      <a class="btn ${btnTone}" href="/recipes/${r.id}" draggable="false" aria-label="Open recipe: ${r.title}">Open recipe${btnIcon('arrowUpRight')}</a>
-    </div>
-    <div class="slide__art">
-      <div class="slide__frame"><div class="slide__media" data-follow-tilt="10" data-vt-media="${r.id}">${previewMedia(r)}</div></div>
-    </div>
-  </article>`;
-}
-
-function featured(list) {
-  return html`<section class="featured" aria-labelledby="featured-title">
-    <div class="wrap section-head">
-      <h2 id="featured-title" class="section-title">Featured <em>recipes</em></h2>
-      <div class="carousel__controls">
-        <button type="button" class="icon-btn icon-btn--lg" data-prev aria-label="Previous featured recipe" data-tooltip="Previous">${icons.chevronLeft}</button>
-        <p class="carousel__count" aria-hidden="true"><span data-current>01</span> / ${pad2(list.length)}</p>
-        <button type="button" class="icon-btn icon-btn--lg" data-next aria-label="Next featured recipe" data-tooltip="Next">${icons.chevronRight}</button>
-      </div>
-    </div>
-    <div class="carousel" aria-roledescription="carousel" aria-label="Featured recipes">
-      <div class="carousel__track" tabindex="0" aria-label="Featured recipes. Use the arrow keys to move between them." data-cursor="Drag">
-        ${list.map((r, i) => slide(r, i, list.length))}
-      </div>
-      <div class="wrap carousel__dots">
-        ${list.map((r, i) => html`<button type="button" class="carousel__dot" data-dot aria-label="Show featured recipe ${i + 1}: ${r.title}" aria-current="${i === 0}"><span></span></button>`)}
-      </div>
-    </div>
-  </section>`;
-}
-
-const featuredSkeleton = () => html`<div class="wrap"><div class="skeleton skeleton--slide"><span></span><span></span><span></span></div></div>`;
-
-// Fits the giant wordmark to the hero's width.
-function fitGiant(box) {
-  const words = $$('.giant', box);
-  const fit = () => {
-    words.forEach((w) => { w.style.fontSize = '100px'; });
-    const natural = words[0].offsetWidth || 1;
-    const size = Math.max(48, (100 * box.clientWidth) / natural);
-    words.forEach((w) => { w.style.fontSize = `${size.toFixed(1)}px`; });
-  };
-  fit();
-  const ro = new ResizeObserver(fit);
-  ro.observe(box);
-  document.fonts?.ready.then(fit);
-  return () => ro.disconnect();
-}
 
 // Floating photo that follows the pointer over the List layout, leaning with
 // horizontal speed (mouse-follow rotation).
@@ -172,7 +78,6 @@ export async function render({ main, query }) {
     layout: query.layout === 'index' ? 'index' : 'grid',
     page: 1, total: 0, pages: 1,
   };
-  const deep = !loggedIn && !!(query.q || query.tag || query.view || query.sort || query.layout);
   const loaded = new Map(); // id -> recipe, for the List preview and layout switches
   let order = [];
   let requestId = 0;
@@ -184,16 +89,10 @@ export async function render({ main, query }) {
   const savePages = (n) => { try { history.replaceState({ ...(history.state || {}), pages: n }, ''); } catch { /* ignore */ } };
 
   paint(main, html`
-    ${loggedIn ? '' : html`
-      ${hero(deep)}
-      ${statement()}
-      <div data-featured>${featuredSkeleton()}</div>`}
-    <section class="results${loggedIn ? ' results--home' : ''}" id="recipes" aria-labelledby="results-title">
+    <section class="results" id="recipes" aria-labelledby="results-title">
       <div class="wrap">
         <div class="section-head">
-          ${loggedIn
-            ? html`<h1 id="results-title" class="section-title page-title" tabindex="-1" data-results-title>${titleFor()}</h1>`
-            : html`<h2 id="results-title" class="section-title${deep ? ' page-title' : ''}" tabindex="-1" data-results-title>${titleFor()}</h2>`}
+          <h1 id="results-title" class="section-title page-title" tabindex="-1" data-results-title>${titleFor()}</h1>
           ${loggedIn ? html`<a class="btn btn--primary" href="/recipes/new">New recipe${btnIcon('plus')}</a>` : ''}
         </div>
         ${resume ? html`<p class="resume-cooking"><a class="btn btn--secondary" href="/recipes/${resume.id}">Continue cooking · ${resume.title}</a></p>` : ''}
@@ -246,7 +145,6 @@ export async function render({ main, query }) {
   const titleEl = $('[data-results-title]', main);
 
   cleanups.push(initSegmented(main));
-  const showcaseReady = loggedIn ? null : initShowcase(main, cleanups);
 
   // ---- Tags ----
   let tags = [];
@@ -458,13 +356,6 @@ export async function render({ main, query }) {
   });
 
   main.addEventListener('click', async (e) => {
-    const scrollLink = e.target.closest('[data-scroll-to]');
-    if (scrollLink) {
-      e.preventDefault();
-      $('#recipes', main).scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
-      titleEl.focus({ preventScroll: true });
-      return;
-    }
     const chip = e.target.closest('[data-tag]');
     if (chip) {
       setTag(chip.dataset.tag);
@@ -522,29 +413,11 @@ export async function render({ main, query }) {
 
   // Wait for every section that changes the page's height, so the router can
   // restore the scroll position exactly (Back lands on the recipe you opened).
-  await Promise.all([load({ pages: restoredPages }), tagsReady, showcaseReady]);
-  if (deep) $('#recipes', main).scrollIntoView({ block: 'start' });
+  await Promise.all([load({ pages: restoredPages }), tagsReady]);
 
   return () => {
     cleanups.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
     document.removeEventListener('keydown', onKey);
     requestId++;
   };
-}
-
-function initShowcase(main, cleanups) {
-  cleanups.push(fitGiant($('[data-giant]', main)));
-  splitWords($('[data-hero-title]', main), { delay: 150 }).classList.add('is-in');
-  $$('[data-split]', main).forEach((el) => splitWords(el));
-  cleanups.push(observeReveals(main), attachTrail($('[data-trail]', main)));
-
-  const box = $('[data-featured]', main);
-  return api.recipes({ featured: true, limit: 8 }).then((feat) => {
-    if (feat.recipes.length) {
-      paint(box, featured(feat.recipes));
-      cleanups.push(initCarousel(box));
-    } else {
-      box.replaceChildren();
-    }
-  }).catch(() => { box.replaceChildren(); });
 }

@@ -19,6 +19,6 @@ the brief's two-person baseline or to tighten the design.
 | Error codes 400/401/403/404/500 | + 409 Conflict, 413, 429 | Duplicates and rate limiting need their own codes. |
 | Testing (not in outline) | 47 automated API tests + manual test table | Brief: pairs need **manual + some automated tests**. |
 | Cloud deployment (stretch) | Config included (`render.yaml`, docs). Not deployed yet. | Optional +5 bonus; needs your own hosting account. |
-| "Minimalist, high-contrast cards" look | Bold red / navy / cream system with heavy display type, plus an interaction layer (24 patterns; see `docs/DESIGN.md`) | Team request after the first build: match the energy of a reference site while keeping the app usable (reduced motion, touch, keyboard all handled). |
+| "Minimalist, high-contrast cards" look | Red, navy and cream palette, with the recipe gallery on the home page | Give visitors immediate access to recipes and keep controls usable with touch, keyboard and reduced motion. |
 
 Removed from the outline: nothing. Every outline feature complies with the brief.

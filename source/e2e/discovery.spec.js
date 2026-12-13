@@ -1,22 +1,29 @@
 const { test, expect, capture, member, submitLogin } = require('./fixtures');
 
-test('V01 · Guests discover the recipe gallery', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('h1')).toContainText('pick up where you left off');
-  await capture(page, 'Guest introduction');
-  await page.getByRole('link', { name: 'Browse recipes', exact: true }).click();
-  await expect(page.locator('[data-grid] .card').first()).toBeInViewport();
-  await capture(page, 'Browse recipes');
-});
+for (const width of [1280, 390]) {
+  test('V01 · Guests land on the recipe gallery at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'All recipes' })).toBeVisible();
+    await expect(page.getByRole('searchbox')).toBeVisible();
+    await expect(page.locator('[data-grid] .card').first()).toBeInViewport();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(page.getByRole('link', { name: 'New recipe', exact: true })).toHaveCount(0);
+    await capture(page, 'Guest gallery first viewport');
+    await page.locator('[data-grid] .card__link').first().click();
+    await page.getByRole('link', { name: 'All recipes', exact: true }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('[data-grid] .card').first()).toBeInViewport();
+  });
+}
 
 for (const width of [1280, 390]) {
   test('V02 · Member home at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/login');
     await submitLogin(page);
-    await expect(page.locator('.results--home')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'All recipes' })).toBeVisible();
     await page.reload();
-    await expect(page.locator('.hero')).toHaveCount(0);
     await expect(page.locator('.card').first()).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await capture(page, 'First viewport');
