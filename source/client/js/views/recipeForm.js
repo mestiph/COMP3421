@@ -1,7 +1,7 @@
 // Create (/recipes/new) and edit (/recipes/:id/edit) recipe form.
 // Client-side validation mirrors the server rules so mistakes are caught before
 // submitting; the server still validates everything again.
-import { $, html, render as paint, icons, btnIcon, pad2, toast, showFieldErrors, clearFieldErrors, clearErrorsOnInput, setBusy } from '../dom.js';
+import { $, $$, html, render as paint, icons, btnIcon, pad2, toast, showFieldErrors, clearFieldErrors, clearErrorsOnInput, setBusy } from '../dom.js';
 import { api } from '../api.js';
 import { tagStore } from '../state.js';
 import { initAccordions } from '../components/accordion.js';
@@ -10,6 +10,8 @@ import { notFoundView } from './notFound.js';
 
 const MAX_MB = 8;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const INGREDIENTS = { name: 'ingredients', title: 'Ingredients', item: 'Ingredient', limit: 5000, example: 'e.g. 2 eggs' };
+const METHOD = { name: 'instructions', title: 'Method', item: 'Step', limit: 10000, example: 'e.g. Beat the eggs.' };
 
 const field = (name, label, control, hint = '') => html`
   <div class="field">
@@ -21,7 +23,95 @@ const field = (name, label, control, hint = '') => html`
 
 const describedBy = (name, hint) => `${hint ? `f-${name}-hint ` : ''}f-${name}-error`;
 
-function validateForm(form, file) {
+function recipeRow({ name, item, example, limit }, value, index) {
+  const label = `${item} ${index + 1}`;
+  return html`<li class="recipe-entry">
+    <span class="mono recipe-entry__number" aria-hidden="true">${pad2(index + 1)}</span>
+    ${name === METHOD.name
+      ? html`<textarea name="${name}" rows="2" maxlength="${limit}" placeholder="${example}" aria-label="${label}" aria-describedby="${describedBy(name, true)}">${value}</textarea>`
+      : html`<input name="${name}" type="text" maxlength="${limit}" placeholder="${example}" value="${value}" aria-label="${label}" aria-describedby="${describedBy(name, true)}">`}
+    <button type="button" class="icon-btn icon-btn--outline" data-remove-entry aria-label="Remove ${label}">${icons.close}</button>
+  </li>`;
+}
+
+function recipeList(config, text) {
+  const { name, title, item } = config;
+  const lines = text.split(/\r\n?|\n/);
+  return html`<fieldset class="field" data-field="${name}">
+    <legend>${title}</legend>
+    <p class="hint" id="f-${name}-hint">${name === INGREDIENTS.name
+      ? 'Add ingredients one at a time. To start a group, enter a heading like “For the sauce:”.'
+      : 'Add steps in cooking order. DishMark numbers them for you.'}</p>
+    <ol class="recipe-entries" data-entries>${lines.map((line, index) => recipeRow(config, line, index))}</ol>
+    <p class="field-error" id="f-${name}-error" aria-live="polite"></p>
+    <button type="button" class="btn btn--secondary btn--sm recipe-entry-add" data-add-entry>${icons.plus}Add ${item.toLowerCase()}</button>
+  </fieldset>`;
+}
+
+function wireRecipeList(form, config) {
+  const fieldset = $(`[data-field="${config.name}"]`, form);
+  const list = $('[data-entries]', fieldset);
+  const control = (row) => $('input, textarea', row);
+  const syncRows = () => {
+    [...list.children].forEach((row, index) => {
+      const label = `${config.item} ${index + 1}`;
+      $('.recipe-entry__number', row).textContent = pad2(index + 1);
+      control(row).setAttribute('aria-label', label);
+      const remove = $('[data-remove-entry]', row);
+      remove.setAttribute('aria-label', `Remove ${label}`);
+      remove.hidden = list.children.length === 1;
+    });
+  };
+  syncRows();
+  fieldset.addEventListener('click', (e) => {
+    if (e.target.closest('[data-add-entry]')) {
+      const last = control(list.lastElementChild);
+      if (!last.value.trim()) { last.focus(); return; }
+      list.insertAdjacentHTML('beforeend', recipeRow(config, '', list.children.length).toString());
+      syncRows();
+      control(list.lastElementChild).focus();
+    }
+    const remove = e.target.closest('[data-remove-entry]');
+    if (remove && list.children.length > 1) {
+      const row = remove.closest('li');
+      const next = control(row.nextElementSibling || row.previousElementSibling);
+      row.remove();
+      syncRows();
+      next.dispatchEvent(new Event('input', { bubbles: true }));
+      next.focus();
+    }
+  });
+  fieldset.addEventListener('beforeinput', (e) => {
+    if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') e.preventDefault();
+  });
+  fieldset.addEventListener('paste', (e) => {
+    if (!e.target.matches('input, textarea')) return;
+    const text = e.clipboardData?.getData('text/plain');
+    if (!text || !/[\r\n]/.test(text)) return;
+    e.preventDefault();
+    const input = e.target;
+    const { selectionStart: start, selectionEnd: end, maxLength } = input;
+    const available = maxLength - input.value.length + end - start;
+    input.setRangeText(text.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, Math.max(0, available)), start, end, 'end');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  fieldset.addEventListener('input', (e) => {
+    if (/[\r\n]/.test(e.target.value)) e.target.value = e.target.value.replace(/[\r\n]+/g, ' ');
+    $$('[aria-invalid]', fieldset).forEach(input => input.removeAttribute('aria-invalid'));
+  });
+}
+
+const readEntries = (form, { name }) =>
+  $$(`[name="${name}"]`, form).map(input => input.value.trimEnd()).join('\n').trim();
+
+function photoError(file) {
+  if (!file) return '';
+  if (!TYPES.includes(file.type)) return 'Use a JPEG, PNG or WebP photo.';
+  if (file.size > MAX_MB * 1024 * 1024) return `Photo is too large. The limit is ${MAX_MB} MB.`;
+  return '';
+}
+
+function validateForm(form, file, ingredients, instructions) {
   const v = (n) => form.elements[n].value.trim();
   const errors = {};
   const title = v('title');
@@ -36,18 +126,14 @@ function validateForm(form, file) {
   intCheck('cookTime', 'Cook time', 1, 1440);
   intCheck('servings', 'Servings', 1, 100);
 
-  const ing = v('ingredients');
-  if (!ing) errors.ingredients = 'List at least one ingredient.';
-  else if (ing.length > 5000) errors.ingredients = 'Ingredients must be 5000 characters or fewer.';
-  const ins = v('instructions');
-  if (!ins) errors.instructions = 'Add at least one step.';
-  else if (ins.length > 10000) errors.instructions = 'Instructions must be 10000 characters or fewer.';
+  if (!ingredients) errors.ingredients = 'List at least one ingredient.';
+  else if (ingredients.length > INGREDIENTS.limit) errors.ingredients = 'Ingredients must be 5000 characters or fewer.';
+  if (!instructions) errors.instructions = 'Add at least one step.';
+  else if (instructions.length > METHOD.limit) errors.instructions = 'Instructions must be 10000 characters or fewer.';
   if (v('sidenote').length > 1000) errors.sidenote = 'Cook’s note must be 1000 characters or fewer.';
   if (form.querySelectorAll('input[name="tagIds"]:checked').length > 8) errors.tagIds = 'Pick up to 8 tags.';
-  if (file) {
-    if (!TYPES.includes(file.type)) errors.image = 'Use a JPEG, PNG or WebP photo.';
-    else if (file.size > MAX_MB * 1024 * 1024) errors.image = `Photo is too large. The limit is ${MAX_MB} MB.`;
-  }
+  const imageError = photoError(file);
+  if (imageError) errors.image = imageError;
   return errors;
 }
 
@@ -83,7 +169,7 @@ export async function render({ main, params, navigate }) {
       </div>
       <div class="page-head">
         <h1 class="page-title display-title" tabindex="-1" data-title>${editing ? html`Edit <em>recipe</em>` : html`New <em>recipe</em>`}</h1>
-        <p>${editing ? 'Update anything below. Changes appear for everyone straight away.' : 'Write it the way you cook it. Only the title, times, ingredients and steps are required.'}</p>
+        ${editing ? '' : html`<p>Start with the title, cook time, and servings. Then add your ingredients and steps.</p>`}
       </div>
 
       <form class="editor" novalidate data-form>
@@ -94,12 +180,8 @@ export async function render({ main, params, navigate }) {
             ${field('cookTime', 'Cook time (minutes)', html`<input id="f-cookTime" name="cookTime" type="number" inputmode="numeric" min="1" max="1440" step="1" required value="${r.cookTimeMins}" aria-describedby="${describedBy('cookTime')}">`)}
             ${field('servings', 'Servings', html`<input id="f-servings" name="servings" type="number" inputmode="numeric" min="1" max="100" step="1" required value="${r.servings}" aria-describedby="${describedBy('servings')}">`)}
           </div>
-          ${field('ingredients', 'Ingredients',
-            html`<textarea id="f-ingredients" name="ingredients" required maxlength="5000" rows="8" aria-describedby="${describedBy('ingredients', true)}">${r.ingredients}</textarea>`,
-            'One ingredient per line. End a line with a colon to start a group, like “For the sauce:”.')}
-          ${field('instructions', 'Method',
-            html`<textarea id="f-instructions" name="instructions" required maxlength="10000" rows="10" aria-describedby="${describedBy('instructions', true)}">${r.instructions}</textarea>`,
-            'One step per line. DishMark numbers them for you.')}
+          ${recipeList(INGREDIENTS, r.ingredients)}
+          ${recipeList(METHOD, r.instructions)}
           <details class="accordion" ${r.sidenote ? html`open` : ''}>
             <summary><span>Cook’s note <span class="accordion__hint">Optional</span></span><span class="acc-icon" aria-hidden="true"></span></summary>
             <div class="accordion__content">
@@ -149,6 +231,8 @@ export async function render({ main, params, navigate }) {
   initAccordions(main);
 
   const form = $('[data-form]', main);
+  wireRecipeList(form, INGREDIENTS);
+  wireRecipeList(form, METHOD);
   const fileInput = form.elements.image;
   const drop = $('[data-drop]', main);
   const prompt = $('.photo-drop__prompt', main);
@@ -185,9 +269,9 @@ export async function render({ main, params, navigate }) {
     fieldEl.classList.remove('has-error');
     $('.field-error', fieldEl).textContent = '';
     if (!f) return;
-    const errors = validateForm(form, f);
-    if (errors.image) {
-      showFieldErrors(form, { image: errors.image });
+    const error = photoError(f);
+    if (error) {
+      showFieldErrors(form, { image: error });
       fileInput.value = '';
       return;
     }
@@ -222,11 +306,15 @@ export async function render({ main, params, navigate }) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearFieldErrors(form);
-    const errors = validateForm(form, file);
+    const ingredients = readEntries(form, INGREDIENTS);
+    const instructions = readEntries(form, METHOD);
+    const errors = validateForm(form, file, ingredients, instructions);
     if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
 
     const fd = new FormData();
-    ['title', 'cookTime', 'servings', 'ingredients', 'instructions', 'sidenote'].forEach((n) => fd.append(n, form.elements[n].value));
+    ['title', 'cookTime', 'servings', 'sidenote'].forEach((n) => fd.append(n, form.elements[n].value));
+    fd.append('ingredients', ingredients);
+    fd.append('instructions', instructions);
     fd.append('tagIds', [...form.querySelectorAll('input[name="tagIds"]:checked')].map((i) => i.value).join(','));
     if (file) fd.append('image', file);
     if (editing && removeImage && !file) fd.append('removeImage', 'true');

@@ -602,6 +602,12 @@ input.tag-filter__scrollbar:is(:hover, :focus-visible, .is-dragging) {
 .form-alert { padding: .8rem 1rem; border-radius: 12px; background: var(--red-tint); color: var(--red-deep); font-weight: 700; }
 .form-alert:empty { display: none; }
 fieldset.field { border: 0; padding: 0; margin: 0; }
+.recipe-entries { display: grid; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+.recipe-entry { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; align-items: start; gap: .5rem; }
+.recipe-entry__number { margin-top: .95rem; color: var(--ink-2); }
+.recipe-entry .icon-btn { width: 2.75rem; height: 2.75rem; margin-top: .15rem; }
+.recipe-entry textarea { min-height: 4.5rem; }
+.recipe-entry-add { justify-self: start; }
 .inline-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: start; }
 .inline-form .field { flex: 1; min-width: 12rem; }
 .inline-form input { min-height: 2.9rem; }
