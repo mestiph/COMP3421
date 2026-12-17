@@ -1,5 +1,75 @@
 const { test, expect, capture, member, submitLogin } = require('./fixtures');
 
+test('V29 · Narrow recipe actions and long cooking titles fit the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await member(page);
+  await page.goto('/recipes/3');
+  await page.locator('.recipe-actions summary').click();
+  const menu = page.locator('.recipe-actions .dropdown__menu');
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await expect(menu.locator('[data-collect]')).toBeInViewport({ ratio: 1 });
+  await capture(page, 'Owner menu at 320px');
+
+  const title = 'Strawberry'.repeat(10);
+  require('../server/db').getDb().prepare('UPDATE recipes SET title = ? WHERE recipe_id = 1').run(title);
+  await page.goto('/recipes/1');
+  await page.locator('.ingredients label').first().click();
+  await expect(page.locator('[data-finish]')).toBeVisible();
+  const fits = el => {
+    const bounds = el.getBoundingClientRect();
+    return bounds.left >= 0 && bounds.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1;
+  };
+  for (const selector of ['.method', '.ingredients', '.method__end p']) {
+    expect(await page.locator(selector).evaluate(fits)).toBe(true);
+  }
+  await page.goto('/');
+  const resume = page.locator('.resume-cooking a');
+  await expect(resume).toContainText(title);
+  expect(await resume.evaluate(fits)).toBe(true);
+  await capture(page, 'Long title on Continue cooking');
+});
+
+test.describe('English interface', () => {
+  test.use({ locale: 'zh-TW' });
+  test('V30 · Dates stay in English under a Traditional Chinese locale', async ({ page }) => {
+    const date = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}\b/i;
+    await member(page, 'admin');
+    await page.goto('/recipes/1');
+    await expect(page.locator('html')).toHaveAttribute('translate', 'no');
+    await expect(page.locator('.byline')).toContainText(date);
+    await capture(page, 'English recipe date');
+    await page.goto('/account');
+    await expect(page.locator('main p.label').first()).toContainText(date);
+    await page.goto('/admin');
+    await page.getByRole('tab', { name: /Users/ }).click();
+    await expect(page.locator('.user-cell small').first()).toContainText(date);
+    await capture(page, 'English account dates');
+  });
+});
+
+test('V31 · Disabled browser storage still allows browsing and cooking', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    for (const key of ['localStorage', 'sessionStorage']) {
+      Object.defineProperty(window, key, { get() { throw new DOMException('Blocked', 'SecurityError'); } });
+    }
+  });
+  await page.goto('/');
+  await expect(page.locator('.card').first()).toBeVisible({ timeout: 3000 });
+  await page.goto('/recipes/1');
+  await page.locator('.step').first().click();
+  await expect(page.locator('[data-step-count]')).toContainText('1 of');
+  await expect(page.getByText(/unable to save cooking progress/i)).toBeVisible();
+  await capture(page, 'Checklist with storage disabled');
+  await page.locator('[data-fav]').click();
+  await expect(page.locator('[name=username]')).toBeVisible();
+  await submitLogin(page);
+  await expect(page.locator('[data-fav]')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
 for (const width of [360, 1366]) {
   test('V26 · Responsive views without console errors at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: width === 360 ? 780 : 900 });
@@ -272,7 +342,7 @@ test('V15 · Sort indicator stays inside its track while sliding', async ({ page
     });
     expect(samples.moving).toBe(true);
     expect(samples.outside).toEqual([]);
-    await capture(page, 'Indicator sliding toward ' + name);
+    await capture(page, 'Indicator sliding toward ' + name, { animations: 'allow' });
     await sort.locator('.seg__pill').evaluate(pill => {
       pill.getAnimations().forEach(animation => animation.finish());
     });
