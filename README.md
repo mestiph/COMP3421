@@ -125,7 +125,7 @@ DishMark/
 ├── ai-used.md                AI use declaration
 ├── render.yaml               Optional Render deployment blueprint
 ├── docs/
-│   ├── API.md                Endpoint table (method, input, output, status codes)
+│   ├── api.md                Endpoint table (method, input, output, status codes)
 │   ├── DATA-MODEL.md         ERD + table descriptions
 │   ├── TESTING.md            Test plan, manual test cases, automated test list
 │   ├── DESIGN.md             Visual system + the interaction checklist (where each effect lives)
@@ -136,7 +136,7 @@ DishMark/
     ├── client/               index.html, css/ (styles + effects), js/ (router, api, motion,
     │                         components/, views/), fonts/, img/
     ├── server/               app.js, server.js, config.js, db.js, routes/, middleware/, lib/
-    ├── database/             schema.sql, seed.sql, init-db.js
+    ├── database/             schema.sql, seed.sql, init-db.js, backup.js
     ├── tests/                node:test + supertest tests (incl. the security checklist), attack-live.mjs
     ├── e2e/                  Playwright discovery, cooking and CRUD tests
     ├── playwright.config.js  Browser and HTML report settings
