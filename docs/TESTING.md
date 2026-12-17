@@ -67,7 +67,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V23 | Create, open, rename and delete a private collection | Renamed collection and the remaining collection |
 | V24 | Add, find, rename and delete a tag as admin | Tag list after rename and deletion |
 | V25 | Register, read and edit the profile, then delete the account and reject another login | Saved profile and deletion prompt |
-| V26 | Check login, registration, gallery, detail, editor, collections, collection detail, account and admin at both widths | Nine screenshots per viewport |
+| V26 | Check nine views and the recipe owner's More menu at both widths | Nine views and the open recipe menu per viewport |
 | V27 | Check the cooking time against the tilted photo bounds and hit-test the text at 320, 390, 768, 896 and 1366px | The full 15-minute label at each width |
 | V28 | Return using browser Back and All recipes, then hover a different card | Restored focus with no lingering ingredients, then one active overlay |
 
@@ -213,4 +213,3 @@ nothing ran, no element was injected and the browser reported no blocked scripts
 
 - The browser console shows a network 404 when you open a deleted recipe's link. That is the expected
   API response behind the 404 page, not a script error.
-- "Keep screen on" only appears in browsers that support the Screen Wake Lock API (Chrome, Edge, Safari 16.4+).

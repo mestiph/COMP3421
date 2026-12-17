@@ -1,7 +1,6 @@
 // Recipe detail: cook time beside the photo, ingredient
 // checklist (dark panel), numbered steps that tick off, the cook's note as a
-// comment bubble, and actions (save, collection, edit, delete, feature,
-// keep-screen-on, print).
+// comment bubble, and actions (save, collection, edit, delete, feature, print).
 import { $, html, render as paint, icons, btnIcon, formatDate, initials, pad2, toast, confirmDialog, setBusy } from '../dom.js';
 import { api } from '../api.js';
 import { progressFor, saveProgress, forgetProgress } from '../journey.mjs';
@@ -70,7 +69,6 @@ export async function render({ main, params, navigate, signal }) {
 
   const steps = recipe.instructions.split('\n').map(cleanStep).filter(Boolean);
   const isAdmin = session.isAdmin;
-  const canWake = 'wakeLock' in navigator;
   const time = bigTime(recipe.cookTimeMins);
 
   paint(main, html`
@@ -96,7 +94,6 @@ export async function render({ main, params, navigate, signal }) {
                 <summary class="btn btn--secondary">More ${icons.chevronDown}</summary>
                 <div class="dropdown__menu">
                   ${session.isLoggedIn ? html`<button type="button" class="dropdown__item" data-collect>${icons.folder}Add to collection</button>` : ''}
-                  ${canWake ? html`<button type="button" class="dropdown__item" data-wake aria-pressed="false">Keep screen on</button>` : ''}
                   <button type="button" class="dropdown__item" data-print>Print recipe</button>
                   ${recipe.canEdit ? html`<a class="dropdown__item" href="/recipes/${recipe.id}/edit">Edit recipe</a>` : ''}
                   ${isAdmin ? html`<button type="button" class="dropdown__item" data-feature aria-pressed="${recipe.isFeatured}">${recipe.isFeatured ? 'Remove from featured' : 'Feature recipe'}</button>` : ''}
@@ -272,30 +269,4 @@ export async function render({ main, params, navigate, signal }) {
 
   // ---- Print ----
   $('[data-print]', main).addEventListener('click', () => window.print());
-
-  // ---- Keep screen awake while cooking ----
-  let wakeLock = null;
-  const wakeBtn = $('[data-wake]', main);
-  const setWakeUi = (on) => {
-    if (!wakeBtn) return;
-    wakeBtn.setAttribute('aria-pressed', String(on));
-    wakeBtn.textContent = on ? 'Screen stays on' : 'Keep screen on';
-  };
-  const releaseWake = async () => {
-    if (wakeLock) { try { await wakeLock.release(); } catch { /* already released */ } wakeLock = null; }
-    setWakeUi(false);
-  };
-  wakeBtn?.addEventListener('click', async () => {
-    if (wakeLock) { await releaseWake(); toast('Screen can sleep again.', { type: 'info' }); return; }
-    try {
-      wakeLock = await navigator.wakeLock.request('screen');
-      wakeLock.addEventListener('release', () => { wakeLock = null; setWakeUi(false); });
-      setWakeUi(true);
-      toast('Your screen will stay on while this recipe is open.');
-    } catch {
-      toast('This browser could not keep the screen on.', { type: 'error' });
-    }
-  });
-
-  return () => { releaseWake(); };
 }

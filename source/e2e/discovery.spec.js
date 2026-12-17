@@ -24,6 +24,11 @@ for (const width of [360, 1366]) {
     await member(page);
     await checkView('/', '.card');
     await checkView('/recipes/3', '.recipe-title');
+    await page.locator('.recipe-actions > summary').click();
+    await expect(page.locator('.recipe-actions .dropdown__item')).toHaveText([
+      'Add to collection', 'Print recipe', 'Edit recipe', 'Delete recipe',
+    ]);
+    await capture(page, width + 'px recipe owner actions');
     await checkView('/recipes/new', '#f-title');
     await checkView('/collections', '.collection-tile');
     await checkView('/collections/3', '.card');
