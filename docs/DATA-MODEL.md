@@ -22,6 +22,7 @@ erDiagram
     text username UK "3-30 chars, case-insensitive unique"
     text display_name
     text password_hash "bcrypt, cost 10"
+    int session_version "Increments on password change"
     text role "user | admin"
     text created_at
   }

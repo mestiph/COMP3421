@@ -101,6 +101,6 @@ Access: **Public** = anyone; **User** = logged in; **Owner** = the recipe's auth
 
 | Method | Path | Access | Output |
 |---|---|---|---|
-| GET | `/health` | Public | 200 `{ ok: true }` (for hosting health checks) |
+| GET | `/health` | Public | 200 `{ ok: true, db: "ok" }` or 503 `{ ok: false, db: "down" }` |
 | GET | `/uploads/<file>.webp` | Public | Optimised photo, cached for 30 days |
 | GET | any other non-file path | Public | `index.html` (client-side router renders the view) |

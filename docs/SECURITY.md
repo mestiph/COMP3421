@@ -63,13 +63,16 @@ Pages, scripts and photos are not API requests, so the site itself keeps loading
 - **Deploying:** set `JWT_SECRET` (Render generates it) and `ADMIN_PASSWORD` (Render asks for it).
   Set `TRUST_PROXY=true` behind a proxy so limits count real visitors, not the proxy.
 
-## 5. Known limits
+## 5. Password changes
+
+Changing a password increments the account's session version and reissues the current
+session. Other devices must log in again. See `source/tests/sessions.test.js`.
+
+## 6. Known limits
 
 - The sample accounts' passwords are public (README and login page). On your own computer that's
   the point; on a public server anyone can log in as `alice` or `bob` and change their data.
   `admin` is protected by `ADMIN_PASSWORD`.
 - Limit counters live in the server's memory, so they reset when it restarts, and a server with
   several processes would count each one separately.
-- Changing your password doesn't sign out other devices; their sessions last until they expire
-  (7 days by default).
 - Sessions rely on a SameSite=Lax cookie plus an Origin check instead of CSRF tokens.

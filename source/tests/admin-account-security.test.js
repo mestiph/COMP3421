@@ -95,6 +95,9 @@ test('security headers are set and the SPA is served for page routes', async () 
   const res = await request(app).get('/recipes/1');
   assert.equal(res.status, 200);
   assert.match(res.headers['content-type'], /html/);
+  assert.equal(res.headers['cache-control'], 'no-cache');
+  const home = await request(app).get('/').expect(200);
+  assert.equal(home.text, res.text);
   assert.match(res.headers['content-security-policy'], /default-src 'self'/);
   assert.equal(res.headers['x-content-type-options'], 'nosniff');
   assert.equal((await request(app).get('/js/missing.js')).status, 404);
