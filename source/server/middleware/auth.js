@@ -1,6 +1,7 @@
 // Session handling: a signed JWT stored in an httpOnly, SameSite=Lax cookie.
-// The token only carries the user id; every request re-reads the user row, so
-// deleted accounts and role changes take effect immediately.
+// The token only carries the user id and the session version it was issued with;
+// every request re-reads the user row, so deleted accounts, role changes and
+// password changes all take effect immediately, without a session store.
 const jwt = require('jsonwebtoken');
 const config = require('../config');
 const { getDb } = require('../db');
@@ -16,11 +17,13 @@ const cookieOptions = () => ({
   maxAge: config.sessionDays * 24 * 60 * 60 * 1000,
 });
 
-function issueSession(res, userId) {
-  const token = jwt.sign({ sub: String(userId) }, config.jwtSecret, {
-    expiresIn: `${config.sessionDays}d`,
-    algorithm: 'HS256',
-  });
+// Pass the user row (not just the id) so the token records its session version.
+function issueSession(res, user) {
+  const token = jwt.sign(
+    { sub: String(user.user_id), sv: user.session_version },
+    config.jwtSecret,
+    { expiresIn: `${config.sessionDays}d`, algorithm: 'HS256' },
+  );
   res.cookie(COOKIE, token, cookieOptions());
 }
 
@@ -37,9 +40,10 @@ function loadUser(req, res, next) {
   try {
     const payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
     const user = getDb()
-      .prepare('SELECT user_id, username, display_name, role, created_at FROM users WHERE user_id = ?')
+      .prepare('SELECT user_id, username, display_name, role, session_version, created_at FROM users WHERE user_id = ?')
       .get(Number(payload.sub));
-    if (user) req.user = user;
+    // A token issued before the last password change carries an older version.
+    if (user && (payload.sv ?? 0) === user.session_version) req.user = user;
     else clearSession(res);
   } catch {
     clearSession(res); // expired or tampered token
