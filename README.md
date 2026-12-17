@@ -153,11 +153,13 @@ COMP3421_Project_LIAO_Hsiang-Che_24110087D_JIANG_Hao_24099915D/
 
 ## 8. Deployment URL
 
-DishMark runs locally at [http://localhost:3000](http://localhost:3000) after `npm start`.
-There is no public deployment URL for this build.
+[Open DishMark](https://dishmark.up.railway.app/) · [Check database health](https://dishmark.up.railway.app/api/health)
 
-Check [the health endpoint](http://localhost:3000/api/health) for
-`{"ok":true,"db":"ok"}`. See [deployment instructions](docs/DEPLOYMENT.md) for hosting options.
+The Railway service may take a few seconds to wake after inactivity. Use `alice` or `bob` with
+`Password123` for the shared demo accounts. The sample admin password works only on a local installation.
+
+The original Node.js app serves the client and API. SQLite and uploaded photos share a persistent
+volume. See [deployment instructions](docs/DEPLOYMENT.md) for the configuration.
 
 ## 9. Known limitations
 

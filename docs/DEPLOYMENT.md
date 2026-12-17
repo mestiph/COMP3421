@@ -23,13 +23,24 @@ Steps:
 3. When the first deploy finishes, open the URL. The database is created and seeded on first start.
 4. Put the URL in `README.md` → *Deployment*.
 
-## Option B: Railway
+## Option B: Railway (live deployment)
 
-1. **New Project → Deploy from GitHub repo**, set **Root Directory** to `source`.
-2. Add a **Volume** mounted at `/data`.
-3. Variables: `NODE_ENV=production`, `JWT_SECRET=<48 random bytes hex>`, `ADMIN_PASSWORD=<private password>`,
-   `DB_PATH=/data/dishmark.db`, `UPLOAD_DIR=/data/uploads`, `TRUST_PROXY=true`.
-4. Railway sets `PORT` automatically; the server reads it.
+[DishMark](https://dishmark.up.railway.app/) runs in Singapore on a single Node.js 22 service.
+The service uses a 500 MB volume mounted at `/data`, listens on port 3000 and checks
+[database health](https://dishmark.up.railway.app/api/health) before accepting traffic.
+Railway builds the pinned GitHub revision `fb38e46` from `/source`. New pushes do not change the
+live build until the service is connected to a new revision.
+
+To reproduce the deployment, configure the volume and variables before starting the app.
+
+1. Create an empty service and set its root directory to `/source`, start command to `npm start`
+   and health check path to `/api/health`.
+2. Attach a persistent volume at `/data`.
+3. Set `NODE_ENV=production`, `RAILPACK_NODE_VERSION=22`, `PORT=3000`, `HOST=0.0.0.0`,
+   `TRUST_PROXY=true`, `DB_PATH=/data/dishmark.db`, `UPLOAD_DIR=/data/uploads` and `SEED_ON_INIT=true`.
+   Generate a private `JWT_SECRET` (48 random bytes encoded as hex) and a unique `ADMIN_PASSWORD`
+   (8–72 characters, including a letter and a digit). Store both in Railway.
+4. Connect the GitHub repository, deploy the desired revision and generate a public domain for port 3000.
 
 ## Checks after deploying
 
