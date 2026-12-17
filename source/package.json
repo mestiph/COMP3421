@@ -13,6 +13,7 @@
     "dev": "node --watch server/server.js",
     "db:init": "node database/init-db.js",
     "db:reset": "node database/init-db.js --reset",
+    "db:backup": "node database/backup.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "test:ui": "playwright test --ui",
     "test:e2e": "playwright test",

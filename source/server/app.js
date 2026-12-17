@@ -5,6 +5,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const config = require('./config');
+const { getDb } = require('./db');
 const { loadUser, requireAuth, requireAdmin } = require('./middleware/auth');
 const { apiNotFound, sameOrigin, errorHandler } = require('./middleware/errors');
 const limits = require('./middleware/limits');
@@ -32,7 +33,17 @@ function createApp() {
   api.use(loadUser);
   api.use(limits.api, limits.writes); // see middleware/limits.js
   api.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-  api.get('/health', (req, res) => res.json({ ok: true }));
+  // Health check for the host's monitor: it also touches the database, so a
+  // broken or locked file stops the platform sending traffic to this instance.
+  api.get('/health', (req, res) => {
+    let db = 'ok';
+    try {
+      getDb().prepare('SELECT 1 AS ok').get();
+    } catch {
+      db = 'down';
+    }
+    res.status(db === 'ok' ? 200 : 503).json({ ok: db === 'ok', db });
+  });
   api.use('/auth', require('./routes/auth').router);
   api.use('/account', requireAuth, require('./routes/account'));
   api.use('/recipes', require('./routes/recipes'));
@@ -49,10 +60,20 @@ function createApp() {
   }));
 
   // ---- Client (single-page app) ----
-  app.use(express.static(config.clientDir, { index: false, maxAge: config.isProd ? '1h' : 0 }));
+  // index.html is the only file that names every other asset by URL, so it must
+  // never be served from a stale cache after a deploy; the assets keep the cache.
+  const noCacheForShell = (res, filePath) => {
+    if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
+  };
+  app.use(express.static(config.clientDir, {
+    index: false,
+    maxAge: config.isProd ? '1h' : 0,
+    setHeaders: noCacheForShell,
+  }));
   // Any other GET that looks like a page navigation gets index.html; the client router takes over.
   app.get('/{*path}', (req, res, next) => {
     if (path.extname(req.path)) return next(); // missing asset -> real 404
+    res.set('Cache-Control', 'no-cache');
     res.sendFile(path.join(config.clientDir, 'index.html'));
   });
 
