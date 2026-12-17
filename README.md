@@ -120,7 +120,6 @@ until `ADMIN_PASSWORD` replaces the admin one (see `docs/SECURITY.md`).
 ```
 DishMark/
 ├── README.md
-├── ai-use.md                 AI tool declaration (vibe-coding route)
 ├── render.yaml               Optional Render deployment blueprint
 ├── docs/
 │   ├── API.md                Endpoint table (method, input, output, status codes)

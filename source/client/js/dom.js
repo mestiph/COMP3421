@@ -101,7 +101,7 @@ export function formatMinutes(mins) {
 
 export function formatDate(iso) {
   try {
-    return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   } catch { return ''; }
 }
 

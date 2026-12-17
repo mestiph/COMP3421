@@ -129,6 +129,7 @@ export async function render({ main, params, navigate, signal }) {
             </div>
             <div data-progress hidden>
               <p data-step-count aria-live="polite"></p>
+              <p data-storage-error role="alert" hidden>Unable to save cooking progress in this browser. Keep this page open to retain your changes.</p>
               <div class="action-row">
                 <button class="btn btn--primary" data-finish>Finish cooking</button>
                 <button class="btn btn--secondary" data-reset>Reset progress</button>
@@ -173,7 +174,7 @@ export async function render({ main, params, navigate, signal }) {
   function updateProgress(persist) {
     const ingredients = ingBoxes.flatMap((box, i) => box.checked ? [i] : []);
     const completed = stepBoxes.flatMap((box, i) => box.getAttribute('aria-checked') === 'true' ? [i] : []);
-    if (persist) saveProgress(owner, recipe, ingredients, completed);
+    if (persist) $('[data-storage-error]', main).hidden = saveProgress(owner, recipe, ingredients, completed);
     $('[data-progress]', main).hidden = !(ingredients.length || completed.length);
     $('[data-step-count]', main).textContent = `${completed.length} of ${stepBoxes.length} steps complete`;
     const done = ingBoxes.filter((b) => b.checked).length;

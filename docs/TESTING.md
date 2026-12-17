@@ -24,7 +24,8 @@ Favorites and collection membership have separate tests. Neither is counted as a
 
 ### Reproducibility checks
 
-- The verification run passed 76 of 76 Node checks and 35 of 35 Playwright scenarios in Chrome. V26 found no horizontal page overflow, uncaught exceptions or console errors during the 18 view loads. V27 and V28 separately check overlapping elements and the effect of restored focus. These automated checks complement the team's manual review.
+- The verification run passed 76 of 76 Node checks and 38 of 38 Playwright scenarios in Chrome. V26 found no horizontal page overflow, uncaught exceptions or console errors during the 18 view loads. V27–V31 check the cooking time, restored focus, narrow menus, long titles, English dates and blocked storage.
+- A separate layout review covered 19 page and menu states at 320, 360, 390, 576, 640, 768, 896, 1024, 1216, 1280 and 1440 CSS pixels. It caught an off-screen More menu and an overflowing checklist and resume link. After correction, the repeat sweep found no off-screen controls, overlapping grid or flex siblings, uncaught exceptions or console errors. Wide heading text extended a few pixels into visible whitespace without clipping. A Chrome A4 print preview of recipe 1 showed the ingredients and method in two columns without navigation controls.
 - A temporary clean copy installed with `npm ci` and initialized with `npm run db:init`. The app served the homepage, returned 12 recipes and accepted the sample member login.
 - A separate disk-backed check created a recipe, bookmarked it and added it to a new collection through Express. A second Node process opened the same temporary SQLite file, signed in again and verified the ingredients, favorite and collection membership. This was a one-off check outside the in-memory suites.
 
@@ -35,7 +36,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | Command | What you can inspect |
 |---|---|
 | `npm run test:ui` | Choose a case by ID, run it and inspect each action and DOM snapshot. |
-| `npm run test:e2e` | Run all 35 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:e2e` | Run all 38 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
 | `npm run test:e2e -- crud.spec.js` | Replay the four complete CRUD flows. |
 | `npm run test:report` | Open the latest HTML report. Select a case and expand Attachments to see the named screenshots, including passing states. Failed cases also include a trace. |
 | `npm run test:e2e -- --headed -g "V03\|V05"` | Watch navigation and both scrollbar drags in Chrome. A filtered run replaces the report, so rerun the full suite afterward to restore all results. |
@@ -70,6 +71,9 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V26 | Check nine views and the recipe owner's More menu at both widths | Nine views and the open recipe menu per viewport |
 | V27 | Check the cooking time against the tilted photo bounds and hit-test the text at 320, 390, 768, 896 and 1366px | The full 15-minute label at each width |
 | V28 | Return using browser Back and All recipes, then hover a different card | Restored focus with no lingering ingredients, then one active overlay |
+| V29 | Open the owner's menu and start a recipe with a 100-character unbroken title at 320px | Complete menu and wrapped Continue cooking link |
+| V30 | Use the zh-TW browser locale on recipe, account and admin views | English recipe and membership dates |
+| V31 | Block both browser storage APIs, check a step and save through login | Checklist with a visible persistence warning and a working same-page session |
 
 **Demo rehearsal.** Open V08 at each width in the interactive runner. Follow the same recipe from the guest gallery to the saved member view and through a reload while cooking. Use V05 in headed mode to inspect continuous pointer movement. Import V03's JSON attachment into Chrome DevTools Performance to inspect the actual navigation recording.
 

@@ -11,7 +11,9 @@ const test = base.extend({
     finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   }
 });
-async function capture(page, name, options) {
+async function capture(page, name, options = { animations: 'disabled' }) {
+  // The new view can be interactive while Chrome still paints the old snapshot.
+  await page.locator('html.vt-active').waitFor({ state: 'detached' });
   await test.info().attach(name, { body: await page.screenshot(options), contentType: 'image/png' });
 }
 async function member(page, username = 'bob') {

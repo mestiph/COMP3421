@@ -34,10 +34,10 @@ export async function render({ main }) {
     <div class="page-head">
       <p class="label">Admin / Control room</p>
       <h1 class="page-title display-title" tabindex="-1" data-title>Kitchen <em>admin</em></h1>
-      <p>Manage tags and accounts. To feature a recipe on the home page, open it and choose the star.</p>
+      <p>Manage tags and accounts. To feature a recipe on the home page, open it and choose More → Feature recipe.</p>
     </div>
     <div class="stats">
-      ${stat('Users', stats.users)}${stat('Recipes', stats.recipes, true)}${stat('With photos', stats.withPhotos)}
+      ${stat('Users', stats.users)}${stat('Recipes', stats.recipes, true)}${stat('Uploaded photos', stats.withPhotos)}
       ${stat('Featured', stats.featured)}${stat('Favorites', stats.favorites)}${stat('Collections', stats.collections)}
     </div>
 
