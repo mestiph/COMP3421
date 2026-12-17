@@ -28,8 +28,7 @@ assisted with the visual redesign and interaction patterns.
 
 Codex helped implement recipe card interactions, responsive layouts, saved
 cooking progress and English date formatting. It also helped write and run
-tests, review the project against the assessment guide, draft the joint report
-and prepare the Word documents and this Markdown declaration.
+tests, review the project against the assessment guide, helped us edit and review the report and this Markdown declaration.
 
 ### OpenAI ChatGPT — Image generation
 
