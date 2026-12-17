@@ -20,7 +20,8 @@
 | Server (Express API, validation, auth, uploads) | `source/server/**` | Yes | [describe edits] |
 | Client (HTML, CSS, JavaScript views) | `source/client/**` (excluding `fonts/`) | Yes | [describe edits] |
 | Database | `source/database/schema.sql`, `seed.sql`, `init-db.js` | Yes, from our outline's data model | [describe edits] |
-| Automated tests | `source/tests/**`, `source/e2e/**`, `source/playwright.config.js` | Yes. Codex added browser checks for card interactions, four CRUD flows and responsive layouts in V20–V26. | [describe edits] |
+| Automated tests | `source/tests/**`, `source/e2e/**`, `source/playwright.config.js` | Yes. Codex added browser checks for touch filters, card interactions, four CRUD flows, responsive layouts, cooking-time visibility and Back navigation in V04 and V20–V28. | [describe edits] |
+| Mobile filters and recipe detail | `source/client/js/views/gallery.js`, `source/client/js/views/recipe.js`, `source/client/js/components/card.js`, `source/client/css/**` | Codex implemented the tag and sort menus, separated the time from the tilting photo and corrected ingredient overlays after navigation. | [describe edits] |
 | Recipe card interactions | `source/client/css/effects.css`, `source/client/js/components/card.js`, `source/client/js/motion.js`, `source/client/js/views/gallery.js`, `source/client/js/views/collections.js` | Codex restored mouse tilt, animated sorting and Favorites removal in the grid. | [describe edits] |
 | Docs | `README.md`, `docs/**` | Drafted by AI | [describe edits] |
 | Visual redesign + interaction layer | `source/client/css/**`, `source/client/js/motion.js`, `source/client/js/effects/**`, `source/client/js/components/**`, `source/client/js/views/**`, `docs/DESIGN.md` | Yes. Claude helped implement the visual redesign and interaction patterns | [describe edits] |
@@ -32,7 +33,7 @@
 
 ## How we verified it
 
-- Codex ran `npm test` (76 passed) and `npm run test:e2e` (32 passed), inspected selected screenshots, checked setup in a clean copy and checked persistence across two Node processes. See `docs/TESTING.md`.
+- Codex ran `npm test` and `npm run test:e2e`, inspected selected screenshots, checked setup in a clean copy and checked persistence across two Node processes. See `docs/TESTING.md` for results.
 - [Both members should record the manual cases they personally ran and any fixes made.]
 - Reviewed each route for authorisation (who may call it) and validation (what it accepts).
 - Checked that every SQL statement uses bound parameters (`?` / `@name`), never string concatenation of user input.

@@ -8,7 +8,7 @@ A visitor finds something worth making, saves it, and returns to cook. The submi
 |---|---|---|
 | Guest home | Browse and search immediately | Open the searchable gallery with recipe photos in the first viewport. Give guests access to sign-in and registration from the header. |
 | Member home | Choose or resume a dish | Open at the gallery with the first result in view. Show one Continue cooking link with the latest unfinished recipe title above the filters. |
-| Discovery | Narrow the choices | Use a single card grid. Put sort and tags under Filters below 640px and keep the tag rail on wider screens. Back restores the selected filters and the position of the opened card. |
+| Discovery | Narrow the choices | Use a single card grid. Below 640px, two pills show the selected tag and sort order. Wider screens keep the tag rail. Back restores filters, scroll position and link focus without leaving an ingredient overlay after mouse navigation. |
 | Recipe | Save now or cook | Place Save recipe by the title and put collection, print and owner actions under More. Show checked ingredients, completed steps and their count. Finish clears this recipe. Reset asks for confirmation. |
 | Personal library | Find a saved dish | Saving requires one action and no collection choice. Removing a dish from a collection preserves its favorite status. |
 
@@ -28,6 +28,6 @@ The release gate is the complete discover–save–cook journey on both viewport
 
 DishMark uses cream backgrounds, navy text and chili red for actions and active states. Space Mono sets the tone in headings, navigation, controls, and metadata. Atkinson Hyperlegible supports reading longer text, including ingredients and cooking steps. The gallery has one New recipe entry point for signed-in members. Filter and recipe disclosures support Escape and return focus to their triggers.
 
-Cards and buttons use hover and focus feedback. The tag scrollbar highlights on hover and drag. The gallery preserves filters and scroll position when someone goes back from a recipe. Regular pages render directly. Eligible recipe links animate the shared photo, and reduced motion skips that transition.
+Cards and buttons use hover and keyboard focus feedback. The tag scrollbar highlights on hover and drag. Recipe photos tilt slightly with a mouse, with the cooking time in a separate column. Regular pages render directly. Eligible recipe links animate the shared photo. Reduced motion skips the photo transition and tilt.
 
 For day-to-day editing, start in `source/client/js/views/gallery.js` for discovery or `source/client/js/views/recipe.js` for cooking. Workspace settings hide dependencies, local data, generated reports, fonts and images in the VS Code Explorer. Use [Testing](TESTING.md) to open the current visual report.

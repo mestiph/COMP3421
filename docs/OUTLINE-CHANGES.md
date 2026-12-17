@@ -17,7 +17,7 @@ the brief's two-person baseline or to tighten the design.
 | 5 MB upload limit (risk plan) | **8 MB** default, configurable with `MAX_UPLOAD_MB` | Raw phone photos are often 5–8 MB; Sharp shrinks them to ~100–300 KB anyway. |
 | `recipes.image_url` | `image_url` **+ `thumb_url`** | Cards load a small thumbnail; the recipe page loads the large image. |
 | Error codes 400/401/403/404/500 | + 409 Conflict, 413, 429 | Duplicates and rate limiting need their own codes. |
-| Testing | Manual test table, 76 Node checks and 32 Playwright scenarios | Pairs need manual and automated evidence. |
+| Testing | Manual test table, Node checks and Playwright scenarios in the [testing guide](TESTING.md) | Pairs need manual and automated evidence. |
 | Cloud deployment (stretch) | Config included (`render.yaml`, docs). Not deployed yet. | Optional +5 bonus; needs your own hosting account. |
 | "Minimalist, high-contrast cards" look | Red, navy and cream palette, with the recipe gallery on the home page | Give visitors immediate access to recipes and keep controls usable with touch, keyboard and reduced motion. |
 

@@ -74,7 +74,8 @@ export function bindCardMotion(main, signal) {
 
   main.addEventListener('pointermove', (event) => {
     if (!enabled.matches || event.pointerType !== 'mouse' || event.buttons) return;
-    const card = event.target.closest('button, .card__actions') ? null : event.target.closest('.card, .collection-tile');
+    const card = event.target.closest('button, .card__actions') ? null :
+      event.target.closest('.card, .collection-tile, .recipe-art__media');
     if (active !== card) reset();
     if (!card) return;
     active = card;

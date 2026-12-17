@@ -1,4 +1,4 @@
-// Recipe detail: giant cook-time number with the photo over it, ingredient
+// Recipe detail: cook time beside the photo, ingredient
 // checklist (dark panel), numbered steps that tick off, the cook's note as a
 // comment bubble, and actions (save, collection, edit, delete, feature,
 // keep-screen-on, print).
@@ -6,7 +6,7 @@ import { $, html, render as paint, icons, btnIcon, formatDate, initials, pad2, t
 import { api } from '../api.js';
 import { progressFor, saveProgress, forgetProgress } from '../journey.mjs';
 import { session } from '../state.js';
-import { toggleFavorite } from '../components/card.js';
+import { bindCardMotion, toggleFavorite } from '../components/card.js';
 import { recipeMedia } from '../components/recipeMedia.js';
 import { openCollectionPicker } from '../components/collectionPicker.js';
 import { splitWords } from '../motion.js';
@@ -36,7 +36,9 @@ function ingredientsMarkup(text) {
 }
 
 function bigTime(mins) {
-  return mins < 100 ? { n: String(mins), unit: 'min' } : { n: String(Math.round(mins / 60)), unit: 'hrs' };
+  return mins >= 120 && mins % 60 === 0
+    ? { n: String(mins / 60), unit: 'hrs' }
+    : { n: String(mins), unit: 'min' };
 }
 
 const skeleton = () => html`<div class="wrap page" aria-busy="true">
@@ -52,7 +54,7 @@ const skeleton = () => html`<div class="wrap page" aria-busy="true">
   </div>
 </div>`;
 
-export async function render({ main, params, navigate }) {
+export async function render({ main, params, navigate, signal }) {
   const skelTimer = setTimeout(() => paint(main, skeleton()), 100);
   let recipe;
   try {
@@ -105,12 +107,12 @@ export async function render({ main, params, navigate }) {
           </div>
 
           <div class="recipe-art">
-            <span class="recipe-art__num" aria-hidden="true">${time.n}<small>${time.unit}</small></span>
             <div class="recipe-art__frame">
               <div class="recipe-art__media" data-vt-media="${recipe.id}">
                 ${recipeMedia(recipe, { full: true, eager: true })}
               </div>
             </div>
+            <span class="recipe-art__num" aria-hidden="true" data-digits="${time.n.length}">${time.n}<small>${time.unit}</small></span>
           </div>
         </header>
 
@@ -159,6 +161,7 @@ export async function render({ main, params, navigate }) {
       </article>
     </div>`);
 
+  bindCardMotion(main, signal);
   const title = splitWords($('[data-title]', main), { delay: 80 });
   title.classList.add('is-in');
 

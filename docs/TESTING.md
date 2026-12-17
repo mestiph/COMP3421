@@ -24,7 +24,7 @@ Favorites and collection membership have separate tests. Neither is counted as a
 
 ### Reproducibility checks
 
-- The verification run passed 76 of 76 Node checks and 32 of 32 Playwright scenarios in Chrome. V26 found no horizontal page overflow, uncaught exceptions or console errors during the 18 view loads. These are automated observations. They do not certify every interaction or replace the team's manual review.
+- The verification run passed 76 of 76 Node checks and 35 of 35 Playwright scenarios in Chrome. V26 found no horizontal page overflow, uncaught exceptions or console errors during the 18 view loads. V27 and V28 separately check overlapping elements and the effect of restored focus. These automated checks complement the team's manual review.
 - A temporary clean copy installed with `npm ci` and initialized with `npm run db:init`. The app served the homepage, returned 12 recipes and accepted the sample member login.
 - A separate disk-backed check created a recipe, bookmarked it and added it to a new collection through Express. A second Node process opened the same temporary SQLite file, signed in again and verified the ingredients, favorite and collection membership. This was a one-off check outside the in-memory suites.
 
@@ -35,7 +35,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | Command | What you can inspect |
 |---|---|
 | `npm run test:ui` | Choose a case by ID, run it and inspect each action and DOM snapshot. |
-| `npm run test:e2e` | Run all 32 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:e2e` | Run all 35 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
 | `npm run test:e2e -- crud.spec.js` | Replay the four complete CRUD flows. |
 | `npm run test:report` | Open the latest HTML report. Select a case and expand Attachments to see the named screenshots, including passing states. Failed cases also include a trace. |
 | `npm run test:e2e -- --headed -g "V03\|V05"` | Watch navigation and both scrollbar drags in Chrome. A filtered run replaces the report, so rerun the full suite afterward to restore all results. |
@@ -45,7 +45,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V01 | Guests land on the gallery at laptop and phone widths | First viewport |
 | V02 | Sign in, reload and stay at the top on laptop and phone | First viewport |
 | V03 | Search, tag, sort, open and go Back | Restored results and Chrome Performance trace JSON |
-| V04 | Sort and select Gluten-Free in Filters at 320px and 390px | Open and selected states |
+| V04 | Tap Breakfast, Quickest and Gluten-Free at 320px, 360px and 390px. Reload, clear the tag and resize to desktop. | Selected labels and both open menus |
 | V05 | Drag the overflowing tag rail twice, clicking elsewhere in between | Both held states with the scrollbar highlighted |
 | V06 | Save from a card or detail after a failed password attempt | Saved origin and Favorites |
 | V07 | Cancel sign-in, then simulate a failed save and retry | Failure and successful recovery |
@@ -68,6 +68,8 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V24 | Add, find, rename and delete a tag as admin | Tag list after rename and deletion |
 | V25 | Register, read and edit the profile, then delete the account and reject another login | Saved profile and deletion prompt |
 | V26 | Check login, registration, gallery, detail, editor, collections, collection detail, account and admin at both widths | Nine screenshots per viewport |
+| V27 | Check the cooking time against the tilted photo bounds and hit-test the text at 320, 390, 768, 896 and 1366px | The full 15-minute label at each width |
+| V28 | Return using browser Back and All recipes, then hover a different card | Restored focus with no lingering ingredients, then one active overlay |
 
 **Demo rehearsal.** Open V08 at each width in the interactive runner. Follow the same recipe from the guest gallery to the saved member view and through a reload while cooking. Use V05 in headed mode to inspect continuous pointer movement. Import V03's JSON attachment into Chrome DevTools Performance to inspect the actual navigation recording.
 

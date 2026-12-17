@@ -135,6 +135,57 @@ test('V21 · Sorting moves cards and removing a favorite closes the gap', async 
   await capture(page, 'Favorites after removal');
 });
 
+test('V27 · The entire cooking time stays clear of the tilting photo', async ({ page }) => {
+  await page.goto('/recipes/1');
+  const photo = page.locator('.recipe-art__media');
+  const time = page.locator('.recipe-art__num');
+  await expect(time).toHaveText('15min');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 768, 896, 1366]) {
+    await page.setViewportSize({ width, height: 850 });
+    await time.scrollIntoViewIfNeeded();
+    await photo.hover({ position: { x: 24, y: 24 } });
+    await expect(photo).toHaveCSS('transform', /matrix3d/);
+    await photo.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    const visible = await time.evaluate(el => {
+      const photo = document.querySelector('.recipe-art__media').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].every(rect =>
+        rect.left > photo.right && rect.right <= innerWidth &&
+        el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)));
+    });
+    expect(visible, 'Cooking time at ' + width + 'px').toBe(true);
+    await capture(page, '15 minutes at ' + width + 'px', { animations: 'disabled' });
+    await page.mouse.move(5, 5);
+    await expect(photo).toHaveCSS('transform', 'none');
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await photo.hover({ position: { x: 25, y: 25 } });
+  await expect(photo).toHaveCSS('transform', 'none');
+});
+
+test('V28 · Back restores focus without leaving a second ingredient overlay', async ({ page }) => {
+  await page.goto('/');
+  const first = page.locator('.card').first();
+  const second = page.locator('.card').nth(1);
+  const ingredients = card => card.locator('.card__reveal li').first();
+  for (const back of ['browser', 'All recipes']) {
+    await second.locator('.card__link').click();
+    await expect(page.locator('.recipe-title')).toBeVisible();
+    await page.mouse.move(5, 5);
+    if (back === 'browser') await page.goBack();
+    else await page.getByRole('link', { name: 'All recipes', exact: true }).click();
+    await expect(second.locator('.card__link')).toBeFocused();
+    await expect(ingredients(second)).toHaveCSS('opacity', '0');
+    await capture(page, back + ' with pointer away from the grid');
+    await first.hover();
+    await expect(ingredients(first)).toHaveCSS('opacity', '1');
+    await expect(ingredients(second)).toHaveCSS('opacity', '0');
+    await capture(page, back + ' with only the first card hovered');
+  }
+});
+
 test('V17 · Login opens without a screen-wide animation', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
@@ -269,25 +320,56 @@ test('V16 · Login, recipe and collection buttons have distinct hover treatments
   await expect(folder).toHaveCSS('transform', 'none');
 });
 
-for (const width of [320,390]) {
-  test('V04 · Mobile filters at ' + width + 'px', async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await member(page);
-    await page.goto('/');
-    await page.locator('.tag-filter__trigger').click();
-    await page.getByLabel('Sort by').selectOption('quickest');
-    await expect(page).toHaveURL(/sort=quickest/);
-    const tag = page.locator('[data-mobile-tags] [data-tag="8"]');
-    await expect(tag).toContainText('Gluten-Free');
-    expect(await tag.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
-    await capture(page, 'Open tag list');
-    await tag.click();
-    await expect(page.locator('.tag-filter__trigger')).toHaveText('Filters (2)');
-    await expect(page.locator('.card__tags').first()).toContainText('Gluten-Free');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-    await capture(page, 'Selected tag');
-  });
-}
+test.describe('Touch controls', () => {
+  test.use({ hasTouch: true });
+  for (const width of [320, 360, 390]) {
+    test('V04 · Mobile filters at ' + width + 'px', async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await member(page);
+      await page.goto('/');
+      const tags = page.locator('.tag-filter__trigger');
+      const sort = page.locator('.sort-trigger');
+      await expect(tags).toHaveText('All tags');
+      await expect(sort).toHaveText('Featured');
+      await tags.tap();
+      await page.locator('[data-mobile-tags] [data-tag="5"]').tap();
+      await expect(tags).toHaveText('Breakfast');
+      await expect(page.locator('.card')).toHaveCount(2);
+      await page.locator('.card__media img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+      await capture(page, 'Breakfast selected', { animations: 'disabled' });
+      await sort.tap();
+      const featured = page.locator('[data-mobile-sort="featured"]');
+      await expect(featured).toHaveCSS('font-family', /Space Mono/);
+      await expect(featured).toHaveAttribute('aria-pressed', 'true');
+      await capture(page, 'Mobile sort choices', { animations: 'disabled' });
+      await page.locator('[data-mobile-sort="quickest"]').tap();
+      await expect(page).toHaveURL(/sort=quickest/);
+      await expect(page.locator('.card__link').first()).toHaveText('Overnight Oats with Berries');
+      await expect(sort).toHaveText('Quickest');
+      await tags.tap();
+      const tag = page.locator('[data-mobile-tags] [data-tag="8"]');
+      await expect(tag).toContainText('Gluten-Free');
+      expect(await tag.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+      await capture(page, 'Open tag list', { animations: 'disabled' });
+      await tag.tap();
+      await expect(tags).toHaveText('Gluten-Free');
+      await expect(sort).toHaveText('Quickest');
+      await expect(page.locator('.card__tags').first()).toContainText('Gluten-Free');
+      await page.locator('.card__media img').first().evaluate(img => img.decode());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+      await capture(page, 'Selected tag', { animations: 'disabled' });
+      await page.reload();
+      await expect(tags).toHaveText('Gluten-Free');
+      await expect(sort).toHaveText('Quickest');
+      await tags.tap();
+      await page.locator('[data-mobile-tags] [data-tag=""]').tap();
+      await expect(tags).toHaveText('All tags');
+      await expect(sort).toHaveText('Quickest');
+      await page.setViewportSize({ width: 1280, height: 844 });
+      await expect(page.locator('[name=sort][value=quickest]')).toBeChecked();
+    });
+  }
+});
 
 test('V05 · Scrollbar highlights on consecutive drags', async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 800 });
@@ -334,7 +416,7 @@ test('V11 · Keyboard filtering and reduced-motion cooking', async ({ page }) =>
   await page.keyboard.press('Enter');
   await tabTo('[data-mobile-tags] [data-tag="5"]');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.tag-filter__trigger')).toHaveText('Filters (1)');
+  await expect(page.locator('.tag-filter__trigger')).toHaveText('Breakfast');
   await tabTo('.card__link');
   await page.keyboard.press('Enter');
   await tabTo('#ing-0');

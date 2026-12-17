@@ -58,7 +58,7 @@ Open **http://localhost:3000**.
 | `npm run db:init` | Create the database if it doesn't exist |
 | `npm run db:reset` | Drop all tables, re-run schema + seed, and clear uploaded photos |
 | `npm test` | Run the 76 API and client-state tests against isolated test data |
-| `npm run test:e2e` | Run 32 Playwright scenarios, including the four CRUD flows and responsive checks |
+| `npm run test:e2e` | Run the Playwright scenarios, including the four CRUD flows and responsive checks |
 | `npm run test:ui` | Replay browser tests interactively |
 | `npm run test:report` | Open the latest browser report and screenshots |
 

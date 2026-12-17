@@ -58,20 +58,18 @@ export async function render({ main, query, signal }) {
           <div class="tag-filter" id="recipe-tags" role="group" aria-label="Filter by tag" data-tags></div>
           <input class="tag-filter__scrollbar" type="range" min="0" step="any" value="0"
             aria-label="Scroll recipe tags" aria-controls="recipe-tags" data-tag-scrollbar hidden>
-          <details class="tag-filter__mobile">
-            <summary class="btn tag-filter__trigger">
-              <span>Filters<span data-filter-count></span></span>
-              ${icons.chevronDown}
-            </summary>
-            <div class="dropdown__menu tag-filter__menu">
-              <label class="filter-sort">Sort by
-                <select data-mobile-sort>
-                  ${SORTS.map(({ value, label }) => html`<option value="${value}" ${value === state.sort ? 'selected' : ''}>${label}</option>`)}
-                </select>
-              </label>
-              <div role="group" aria-label="Recipe tags" data-mobile-tags></div>
-            </div>
-          </details>
+          <div class="tag-filter__mobile">
+            <details name="gallery-options">
+              <summary class="btn tag-filter__trigger"><span>All tags</span>${icons.chevronDown}</summary>
+              <div class="dropdown__menu tag-filter__menu" role="group" aria-label="Recipe tags" data-mobile-tags></div>
+            </details>
+            <details name="gallery-options">
+              <summary class="btn sort-trigger"><span></span>${icons.chevronDown}</summary>
+              <div class="dropdown__menu tag-filter__menu" role="group" aria-label="Sort recipes by">
+                ${SORTS.map(({ value, label }) => html`<button type="button" class="chip" data-mobile-sort="${value}">${label}</button>`)}
+              </div>
+            </details>
+          </div>
         </div>
         <p class="result-line" aria-live="polite" data-result-line></p>
         <ul class="card-grid" data-grid aria-busy="true">${loadingCards(6)}</ul>
@@ -84,11 +82,10 @@ export async function render({ main, query, signal }) {
   const tagFilters = $('[data-tag-filters]', main);
   const tagsEl = $('[data-tags]', main);
   const tagScrollbar = $('[data-tag-scrollbar]', main);
-  const tagMenu = $('.tag-filter__mobile', main);
-  const tagTrigger = $('summary', tagMenu);
-  const filterCount = $('[data-filter-count]', tagMenu);
-  const mobileSort = $('[data-mobile-sort]', tagMenu);
-  const mobileTags = $('[data-mobile-tags]', tagMenu);
+  const mobileFilters = $('.tag-filter__mobile', main);
+  const tagTrigger = $('.tag-filter__trigger', mobileFilters);
+  const sortTrigger = $('.sort-trigger', mobileFilters);
+  const mobileTags = $('[data-mobile-tags]', mobileFilters);
   const resultLine = $('[data-result-line]', main);
   const moreEl = $('[data-more]', main);
   const searchForm = $('[data-search]', main);
@@ -150,48 +147,55 @@ export async function render({ main, query, signal }) {
     window.removeEventListener('pointercancel', finishTagDrag, true);
   });
 
-  const syncTagControls = () => {
+  const syncFilterControls = () => {
     const value = state.tag ? String(state.tag) : '';
-    const count = Number(Boolean(state.tag)) + Number(state.sort !== 'featured');
-    filterCount.textContent = count ? ' (' + count + ')' : '';
+    const tagName = tags.find(tag => tag.id === state.tag)?.name || 'All tags';
+    const sortName = SORTS.find(sort => sort.value === state.sort).label;
+    $('span', tagTrigger).textContent = tagName;
+    $('span', sortTrigger).textContent = sortName;
+    tagTrigger.setAttribute('aria-label', 'Filter by tag, ' + tagName);
+    sortTrigger.setAttribute('aria-label', 'Sort by ' + sortName);
+    $$('[data-mobile-sort]', mobileFilters).forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.mobileSort === state.sort));
+    });
     $$('[data-tag]', tagFilters).forEach((chip) => {
       chip.setAttribute('aria-pressed', String(chip.dataset.tag === value));
     });
   };
+  syncFilterControls();
   const tagsReady = tagStore.load().then((t) => {
     if (signal.aborted) return;
     tags = t;
     const options = [{ id: '', name: 'All tags' }, ...tags];
-    const tagButtons = (className) => options.map(({ id, name, recipeCount }) => html`
-      <button type="button" class="${className}" data-tag="${id}">
+    const tagButtons = options.map(({ id, name, recipeCount }) => html`
+      <button type="button" class="chip" data-tag="${id}">
         <span>${name}</span>
         ${id === '' ? '' : html`<span class="chip__count">${recipeCount}</span>`}
       </button>`);
-    paint(tagsEl, tagButtons('chip'));
-    paint(mobileTags, tagButtons('dropdown__item'));
-    syncTagControls();
+    paint(tagsEl, tagButtons);
+    paint(mobileTags, tagButtons);
+    syncFilterControls();
     syncTagScrollbar();
     if (state.tag && !tags.some((tag) => tag.id === state.tag)) return applyFilters({ tag: null });
     if (state.tag && !activeRequest && resultLine.textContent) resultLine.textContent = describe();
   }).catch(() => { if (!signal.aborted) tagsEl.hidden = true; });
-  const closeTagMenu = (e) => {
-    if (tagMenu.open && !tagMenu.contains(e.target)) tagMenu.open = false;
-  };
-  document.addEventListener('pointerdown', closeTagMenu);
-  cleanups.push(() => document.removeEventListener('pointerdown', closeTagMenu));
-  tagMenu.addEventListener('toggle', () => {
-    if (!tagMenu.open) return;
-    const selected = $('[aria-pressed="true"]', mobileTags);
-    if (selected) mobileTags.scrollTop = Math.max(0, selected.offsetTop + selected.offsetHeight - mobileTags.clientHeight);
+  function closeMobileMenu(menu) {
+    menu.open = false;
+    $('summary', menu).focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const menu = $('details[open]', mobileFilters);
+    if (menu && !menu.contains(e.target)) menu.open = false;
+  }, { signal });
+  mobileFilters.addEventListener('focusout', (e) => {
+    const menu = e.target.closest('details');
+    if (menu && e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
   });
-  tagMenu.addEventListener('focusout', (e) => {
-    if (e.relatedTarget && !tagMenu.contains(e.relatedTarget)) tagMenu.open = false;
-  });
-  tagMenu.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && tagMenu.open) {
+  mobileFilters.addEventListener('keydown', (e) => {
+    const menu = e.target.closest('details[open]');
+    if (menu && e.key === 'Escape') {
       e.preventDefault();
-      tagMenu.open = false;
-      tagTrigger.focus({ preventScroll: true });
+      closeMobileMenu(menu);
     }
   });
 
@@ -290,7 +294,7 @@ export async function render({ main, query, signal }) {
     if (signal.aborted || Object.entries(next).every(([key, value]) => state[key] === value)) return;
     Object.assign(state, next);
     titleEl.textContent = titleFor();
-    syncTagControls();
+    syncFilterControls();
     savePages(1);
     return load();
   }
@@ -318,29 +322,24 @@ export async function render({ main, query, signal }) {
   searchForm.addEventListener('submit', (e) => { e.preventDefault(); applyFilters(); });
   clearBtn.addEventListener('click', () => clearSearch());
 
-  mobileSort.addEventListener('change', () => {
-    const radio = [...main.querySelectorAll('input[name="sort"]')].find(input => input.value === mobileSort.value);
-    radio.checked = true;
-    radio.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-
   main.addEventListener('change', (e) => {
     const { name, value } = e.target;
-    if (name === 'sort') {
-      mobileSort.value = value;
-      applyFilters({ sort: value });
-    }
+    if (name === 'sort') applyFilters({ sort: value });
     if (name === 'view') applyFilters({ view: value });
   });
 
   main.addEventListener('click', (e) => {
+    const sort = e.target.closest('[data-mobile-sort]');
+    if (sort) {
+      // Use the same radio change handler and pill position at both widths.
+      $(`input[name="sort"][value="${sort.dataset.mobileSort}"]`, main).click();
+      closeMobileMenu(sort.closest('details'));
+      return;
+    }
     const chip = e.target.closest('[data-tag]');
     if (chip) {
       applyFilters({ tag: Number(chip.dataset.tag) || null });
-      if (mobileTags.contains(chip)) {
-        tagMenu.open = false;
-        tagTrigger.focus({ preventScroll: true });
-      }
+      if (mobileTags.contains(chip)) closeMobileMenu(chip.closest('details'));
       return;
     }
     const more = e.target.closest('[data-load-more]');

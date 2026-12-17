@@ -11,8 +11,8 @@ const test = base.extend({
     finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   }
 });
-async function capture(page, name) {
-  await test.info().attach(name, { body: await page.screenshot(), contentType: 'image/png' });
+async function capture(page, name, options) {
+  await test.info().attach(name, { body: await page.screenshot(options), contentType: 'image/png' });
 }
 async function member(page, username = 'bob') {
   const password = username === 'admin' ? 'Admin@2026' : 'Password123';
