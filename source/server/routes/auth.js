@@ -36,7 +36,7 @@ router.post('/register', limits.signup, async (req, res) => {
     .prepare('INSERT INTO users (username, display_name, password_hash) VALUES (?, ?, ?)')
     .run(data.username, data.displayName, hash);
   const user = db.prepare('SELECT * FROM users WHERE user_id = ?').get(lastInsertRowid);
-  issueSession(res, user.user_id);
+  issueSession(res, user);
   res.status(201).json({ user: publicUser(user) });
 });
 
@@ -48,7 +48,7 @@ router.post('/login', limits.login, limits.loginAccount, async (req, res) => {
   const user = getDb().prepare('SELECT * FROM users WHERE username = ?').get(data.username);
   const ok = await bcrypt.compare(data.password, user ? user.password_hash : DUMMY_HASH);
   if (!user || !ok) throw unauthorized('Username or password is incorrect.');
-  issueSession(res, user.user_id);
+  issueSession(res, user);
   res.json({ user: publicUser(user) });
 });
 

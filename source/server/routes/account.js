@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const { getDb } = require('../db');
 const { validate, str, password } = require('../lib/validate');
 const { badRequest, conflict } = require('../lib/errors');
-const { clearSession, publicUser } = require('../middleware/auth');
+const { issueSession, clearSession, publicUser } = require('../middleware/auth');
 const { removeFiles } = require('../lib/images');
 const { BCRYPT_ROUNDS } = require('./auth');
 const limits = require('../middleware/limits');
@@ -53,7 +53,12 @@ router.put('/password', limits.passwordCheck, async (req, res) => {
     throw badRequest('New password must be different.', { newPassword: 'New password must be different from the current one.' });
   }
   const hash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
-  getDb().prepare('UPDATE users SET password_hash = ? WHERE user_id = ?').run(hash, req.user.user_id);
+  const db = getDb();
+  // Bumping the version invalidates every token issued with the old password;
+  // this device gets a fresh one below, so the person doing it stays signed in.
+  db.prepare('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE user_id = ?')
+    .run(hash, req.user.user_id);
+  issueSession(res, db.prepare('SELECT * FROM users WHERE user_id = ?').get(req.user.user_id));
   res.json({ ok: true });
 });
 

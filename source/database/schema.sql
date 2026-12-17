@@ -19,6 +19,9 @@ CREATE TABLE users (
   display_name   TEXT    NOT NULL CHECK (length(display_name) BETWEEN 1 AND 50),
   password_hash  TEXT    NOT NULL,
   role           TEXT    NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  -- Bumped whenever the password changes. Tokens carry the value they were
+  -- issued with, so an older token stops working as soon as this number moves.
+  session_version INTEGER NOT NULL DEFAULT 0,
   created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 

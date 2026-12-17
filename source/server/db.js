@@ -15,7 +15,19 @@ function open(dbPath = config.dbPath) {
   const db = new Database(dbPath);
   db.pragma('foreign_keys = ON');
   if (dbPath !== ':memory:') db.pragma('journal_mode = WAL');
+  ensureColumns(db);
   return db;
+}
+
+// The project has no migration framework, so a database file created by an
+// older build is upgraded in place on open: add any column the current code
+// reads but the old table lacks. Re-running it is harmless.
+function ensureColumns(db) {
+  const columns = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!columns.length) return; // users table not created yet (fresh database)
+  if (!columns.includes('session_version')) {
+    db.exec('ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0');
+  }
 }
 
 function isInitialised(db) {
