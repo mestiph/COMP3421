@@ -117,9 +117,12 @@ until `ADMIN_PASSWORD` replaces the admin one (see `docs/SECURITY.md`).
 
 ## 7. Project structure
 
+See the [AI use declaration](ai-used.md) for the tools used and how the team verified the work.
+
 ```
 DishMark/
 ├── README.md
+├── ai-used.md                AI use declaration
 ├── render.yaml               Optional Render deployment blueprint
 ├── docs/
 │   ├── API.md                Endpoint table (method, input, output, status codes)
