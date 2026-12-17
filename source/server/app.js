@@ -74,7 +74,8 @@ function createApp() {
   app.get('/{*path}', (req, res, next) => {
     if (path.extname(req.path)) return next(); // missing asset -> real 404
     res.set('Cache-Control', 'no-cache');
-    res.sendFile(path.join(config.clientDir, 'index.html'));
+    // Keep Express's dotfile check scoped to the client directory, even in a hidden workspace.
+    res.sendFile('index.html', { root: config.clientDir });
   });
 
   app.use((req, res) => res.status(404).type('text').send('Not found'));

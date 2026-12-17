@@ -57,8 +57,9 @@ Open **http://localhost:3000**.
 | `npm run dev` | Start with auto-restart on file changes |
 | `npm run db:init` | Create the database if it doesn't exist |
 | `npm run db:reset` | Drop all tables, re-run schema + seed, and clear uploaded photos |
-| `npm test` | Run the 76 API and client-state tests against isolated test data |
-| `npm run test:e2e` | Run the Playwright scenarios, including the four CRUD flows and responsive checks |
+| `npm run db:backup` | Back up SQLite to `data/backups/` with the default database path. Back up uploads separately. |
+| `npm test` | Run 79 server and client-state checks against isolated test data |
+| `npm run test:e2e` | Run 38 Playwright scenarios, including the four CRUD flows and responsive checks |
 | `npm run test:ui` | Replay browser tests interactively |
 | `npm run test:report` | Open the latest browser report and screenshots |
 
@@ -112,17 +113,21 @@ until `ADMIN_PASSWORD` replaces the admin one (see `docs/SECURITY.md`).
 2. **Favorites:** log in as `alice` and tap the ribbon on a card, then choose **Favorites** in the toolbar. Reload: it persists.
 3. **Create:** choose **New recipe**, pick a phone photo (instant preview), and save. Open **More** on the recipe to edit or delete it.
 4. **Collections:** on a recipe page choose **More → Add to collection**, create one inline, then manage it under **Collections**.
-5. **Account:** change your display name or password, or delete the account.
-6. **Admin:** log in as `admin`, add/rename/delete tags, change a user's role, and use **Feature** on a recipe page.
+5. **Account** — Change your display name or password, or delete the account. A password change signs out other devices and keeps the current session active.
+6. **Admin** — Log in as `admin`, manage tags and user roles, then open a recipe and select **More → Feature recipe**.
 
-## 7. Project structure
+## 7. Submission structure
 
-See the [AI use declaration](ai-used.md) for the tools used and how the team verified the work.
+The final submission combines the source and [AI use declaration](ai-use.md) with the joint report,
+signed contribution declaration and recorded demonstration. The PDFs and video are added separately.
 
 ```
-DishMark/
+COMP3421_Project_LIAO_Hsiang-Che_24110087D_JIANG_Hao_24099915D/
+├── report.pdf                Joint report
+├── contribution-declaration.pdf  Signed by both members
+├── demo_video.mp4            10-minute recorded demonstration
 ├── README.md
-├── ai-used.md                AI use declaration
+├── ai-use.md                 AI use declaration
 ├── render.yaml               Optional Render deployment blueprint
 ├── docs/
 │   ├── api.md                Endpoint table (method, input, output, status codes)
@@ -140,24 +145,26 @@ DishMark/
     ├── tests/                node:test + supertest tests (incl. the security checklist), attack-live.mjs
     ├── e2e/                  Playwright discovery, cooking and CRUD tests
     ├── playwright.config.js  Browser and HTML report settings
-    ├── uploads/              optimised photos (git-ignored except .gitkeep)
-    ├── package.json, package-lock.json
+    ├── package.json          Dependencies and npm commands
+    ├── package-lock.json     Locked versions for npm ci
     ├── .npmrc                ignore-scripts=true (no native compilation on install)
     └── .env.example
 ```
 
-## 8. Deployment
+## 8. Deployment URL
 
-Not deployed yet. See `docs/DEPLOYMENT.md` for Render/Railway steps. Add the public URL here once it is live:
+DishMark runs locally at [http://localhost:3000](http://localhost:3000) after `npm start`.
+There is no public deployment URL for this build.
 
-**Live URL:** _to be added_
+Check [the health endpoint](http://localhost:3000/api/health) for
+`{"ok":true,"db":"ok"}`. See [deployment instructions](docs/DEPLOYMENT.md) for hosting options.
 
 ## 9. Known limitations
 
 - SQLite suits a single server instance. Several instances would need PostgreSQL and shared photo storage.
 - Photos are stored on the server's disk. A cloud host needs a persistent disk or volume, or uploads are lost on redeploy.
 - Ingredients and steps are stored as plain multi-line text (a deliberate scope decision from the outline), so there is no unit conversion or serving scaler.
-- Changing your password doesn't sign out other devices; their sessions stay valid until they expire (7 days by default).
+- Cooking progress is saved in the current browser and does not synchronise between devices.
 - The sample accounts' passwords are public. On a public server, set `ADMIN_PASSWORD`; `alice` and `bob` stay open to anyone (see `docs/SECURITY.md`).
 - Limits on repeated actions are counted in memory, so they reset when the server restarts.
 - Opening a link to a recipe that was deleted shows the app's 404 page; the browser console also logs the API's 404 response, which is expected.
@@ -166,6 +173,8 @@ Not deployed yet. See `docs/DEPLOYMENT.md` for Render/Railway steps. Add the pub
 - Reduce Motion simplifies page transitions and interaction effects.
 
 ## 10. Third-party assets and licences
+
+The bundled recipe illustrations were generated with ChatGPT. See the [AI use declaration](ai-use.md).
 
 | Asset | Licence |
 |---|---|

@@ -15,6 +15,8 @@ project idea, requirements, initial data model and user experience goals.
 
 ## 2. Tools and purposes
 
+Both members used Claude Opus 5.5 through claude.ai and GPT-6 through Codex.
+
 ### Anthropic Claude — Claude Opus 5.5
 
 We used Claude through claude.ai to generate the initial application from our
@@ -103,7 +105,7 @@ declaration.
 
 The [testing record](docs/TESTING.md) distinguishes automated results from
 earlier manual observations. The recorded verification run passed all
-**76 Node checks** and **38 Playwright scenarios**.
+**79 Node checks** and **38 Playwright scenarios**.
 
 Codex inspected rendered pages at phone and desktop widths and checked the
 browser console for errors. Earlier checks covered a clean installation and
@@ -112,11 +114,3 @@ confirmed that saved data persisted across separate Node processes.
 The project review also covered route permissions, input validation and SQL
 parameter binding. Each member remains responsible for understanding and
 explaining the submitted work, including generated code.
-
-### Member confirmation
-
-Each member still needs to confirm their individual tool use, personal edits
-and manual checks.
-
-- [ ] LIAO Hsiang-Che
-- [ ] JIANG Hao

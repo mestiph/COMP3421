@@ -24,7 +24,7 @@ Favorites and collection membership have separate tests. Neither is counted as a
 
 ### Reproducibility checks
 
-- The verification run passed 76 of 76 Node checks and 38 of 38 Playwright scenarios in Chrome. V26 found no horizontal page overflow, uncaught exceptions or console errors during the 18 view loads. V27–V31 check the cooking time, restored focus, narrow menus, long titles, English dates and blocked storage.
+- The verification run passed 79 of 79 Node checks and 38 of 38 Playwright scenarios in Chrome. V26 found no horizontal page overflow, uncaught exceptions or console errors during the 18 view loads. V27–V31 check the cooking time, restored focus, narrow menus, long titles, English dates and blocked storage.
 - A separate layout review covered 19 page and menu states at 320, 360, 390, 576, 640, 768, 896, 1024, 1216, 1280 and 1440 CSS pixels. It caught an off-screen More menu and an overflowing checklist and resume link. After correction, the repeat sweep found no off-screen controls, overlapping grid or flex siblings, uncaught exceptions or console errors. Wide heading text extended a few pixels into visible whitespace without clipping. A Chrome A4 print preview of recipe 1 showed the ingredients and method in two columns without navigation controls.
 - A temporary clean copy installed with `npm ci` and initialized with `npm run db:init`. The app served the homepage, returned 12 recipes and accepted the sample member login.
 - A separate disk-backed check created a recipe, bookmarked it and added it to a new collection through Express. A second Node process opened the same temporary SQLite file, signed in again and verified the ingredients, favorite and collection membership. This was a one-off check outside the in-memory suites.
@@ -83,7 +83,7 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 file gets a fresh, seeded **in-memory** SQLite database and a temporary upload folder, so tests never
 touch `data/dishmark.db`.
 
-The suite includes 73 API checks and three client-state tests. The client tests cover cancelled and expired save requests, account isolation, changed recipes and malformed storage. The API coverage is summarized below.
+The suite includes 76 server checks and three client-state tests. The client tests cover cancelled and expired save requests, account isolation, changed recipes and malformed storage. The API coverage is summarized below.
 
 | File | What it covers |
 |---|---|
@@ -93,6 +93,8 @@ The suite includes 73 API checks and three client-state tests. The client tests 
 | `tests/security.test.js` (16) | The attack checklist in `docs/SECURITY.md`, one section per item: admin actions refused for guests and users; forged / unsigned / edited session cookies refused; the `.env.example` placeholder can never become the secret (production exits); `ADMIN_PASSWORD` replaces the sample admin password and production refuses it; other users' recipes 403 and collections 404; no secrets in any client file, HttpOnly cookie, no password data in answers; featured flag / author / counts / dates from the browser ignored; negative, zero, fractional, huge and non-numeric numbers 400; role at sign-up ignored (also via `__proto__`); usernames with `<` refused, other text stored as typed, CSP blocks inline scripts; 8 kinds of non-photos refused with nothing written; a 56-megapixel PNG bomb refused; a photo with hidden HTML re-encoded to a clean WebP; 15 path tricks for `.env` and server files; both `.gitignore` files; SQL injection in search, sort, tag, ids, log-in and names |
 | `tests/rate-limits.test.js` (7) | Limits switched on: account locks after 10 wrong passwords (even the right one waits); 30 log-ins per address; 10 sign-ups per address; 30 new items per account; 60 changes per account (other accounts unaffected); 10 password checks; 300 API requests per minute per address while pages still load |
 | `tests/admin-account-security.test.js` (10) | 401 vs 403 on admin routes; tag CRUD + duplicate + invalid characters; deleting a used tag; role change (immediate effect); self-role/self-delete blocked; user delete cascades; change display name/password (old password stops working); account delete needs password and cascades; last admin protected; cross-site POST blocked (403); malformed JSON 400; unknown API route 404 JSON; CSP + nosniff headers; SPA fallback; HTML input stored as text |
+| `tests/sessions.test.js` (3) | Changing the password signs out other devices, rejects the old password and invalidates stale session versions. |
+| `tests/journey.test.js` (3) | Save cancellation and expiry, per-account progress, checklist invalidation and malformed storage. |
 
 ### Local SQLite timing
 

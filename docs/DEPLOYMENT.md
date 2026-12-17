@@ -33,7 +33,7 @@ Steps:
 
 ## Checks after deploying
 
-- `GET https://<your-url>/api/health` returns `{"ok":true}`
+- `GET https://<your-url>/api/health` returns `{"ok":true,"db":"ok"}`
 - Log in, add a recipe with a photo, **redeploy**, and confirm the recipe and photo are still there
 - No secrets in the repo: `git grep JWT_SECRET` should only show the empty line in `.env.example`, code and docs
 - `admin / Admin@2026` is refused; your `ADMIN_PASSWORD` works
