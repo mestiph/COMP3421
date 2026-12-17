@@ -130,7 +130,7 @@ COMP3421_Project_LIAO_Hsiang-Che_24110087D_JIANG_Hao_24099915D/
 ├── ai-use.md                 AI use declaration
 ├── render.yaml               Optional Render deployment blueprint
 ├── docs/
-│   ├── API.md                Endpoint table (method, input, output, status codes)
+│   ├── api.md                Endpoint table (method, input, output, status codes)
 │   ├── DATA-MODEL.md         ERD + table descriptions
 │   ├── TESTING.md            Test plan, manual test cases, automated test list
 │   ├── DESIGN.md             Visual system + the interaction checklist (where each effect lives)
