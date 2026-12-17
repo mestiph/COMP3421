@@ -12,8 +12,8 @@ The homepage opens directly on the recipe gallery for guests and signed-in membe
 filters and sorting help people find a dish. Going back from a recipe restores the previous
 gallery position. The interface uses a cream, navy and chili-red palette with recipe photography.
 
-See **`docs/DESIGN.md`** for what each effect does, where it lives in the code, and how it stays usable with
-reduced motion, touch screens and keyboards.
+See the [design notes](docs/DESIGN.md) and the [two-person testing evidence](docs/TESTING.md).
+The four complete CRUD flows cover recipes, collections, tags and user accounts.
 
 - **Client:** HTML5, CSS3 (Grid/Flexbox), vanilla JavaScript (ES modules, History-API router)
 - **Server:** Node.js, Express 5, Multer, Sharp
@@ -40,7 +40,7 @@ binaries for Windows, macOS and Linux (x64 and ARM), so no compiler is needed. `
 
 ```bash
 cd source
-npm install
+npm ci
 cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
 npm run db:init               # creates data/dishmark.db from database/schema.sql + seed.sql
 npm start
@@ -58,6 +58,12 @@ Open **http://localhost:3000**.
 | `npm run db:init` | Create the database if it doesn't exist |
 | `npm run db:reset` | Drop all tables, re-run schema + seed, and clear uploaded photos |
 | `npm test` | Run the 76 API and client-state tests against isolated test data |
+| `npm run test:e2e` | Run 32 Playwright scenarios, including the four CRUD flows and responsive checks |
+| `npm run test:ui` | Replay browser tests interactively |
+| `npm run test:report` | Open the latest browser report and screenshots |
+
+Run tests from `source`. Playwright uses Chrome on Windows if installed in the standard location.
+Otherwise run `npx playwright install chromium` once. Browser tests start their own server with fresh sample data.
 
 ## 3. Environment variables
 
@@ -95,7 +101,7 @@ See `docs/DATA-MODEL.md` for the ERD.
 | `bob` | `Password123` | user | 5 recipes, 3 favorites, 1 collection |
 | `admin` | `Admin@2026` | admin | Admin page: tags, users, featuring recipes |
 
-The seed recipes have no photos. Add one through **Edit** to see the upload pipeline.
+The 12 seed recipes display bundled images from `source/client/img/recipes/`. Upload a replacement through **Edit** to try the photo pipeline.
 
 These passwords are public, which is fine on your own computer. A production server refuses to start
 until `ADMIN_PASSWORD` replaces the admin one (see `docs/SECURITY.md`).
@@ -130,6 +136,8 @@ DishMark/
     ├── server/               app.js, server.js, config.js, db.js, routes/, middleware/, lib/
     ├── database/             schema.sql, seed.sql, init-db.js
     ├── tests/                node:test + supertest tests (incl. the security checklist), attack-live.mjs
+    ├── e2e/                  Playwright discovery, cooking and CRUD tests
+    ├── playwright.config.js  Browser and HTML report settings
     ├── uploads/              optimised photos (git-ignored except .gitkeep)
     ├── package.json, package-lock.json
     ├── .npmrc                ignore-scripts=true (no native compilation on install)
@@ -152,7 +160,7 @@ Not deployed yet. See `docs/DEPLOYMENT.md` for Render/Railway steps. Add the pub
 - Limits on repeated actions are counted in memory, so they reset when the server restarts.
 - Opening a link to a recipe that was deleted shows the app's 404 page; the browser console also logs the API's 404 response, which is expected.
 - Sessions use a cookie with `SameSite=Lax` plus an Origin check instead of CSRF tokens.
-- Page transitions use the View Transitions API (Chrome, Edge, Safari). Other browsers get a simple fade-in.
+- Shared recipe photos use the View Transitions API when available. Other navigation swaps pages directly.
 - Reduce Motion simplifies page transitions and interaction effects.
 
 ## 10. Third-party assets and licences
@@ -163,6 +171,7 @@ Not deployed yet. See `docs/DEPLOYMENT.md` for Render/Railway steps. Add the pub
 | Inter Tight font (The Inter Project Authors), via Fontsource | SIL Open Font License 1.1 (`client/fonts/LICENSE-inter-tight.txt`) |
 | Instrument Serif font (The Instrument Serif Project Authors), via Fontsource | SIL Open Font License 1.1 (`client/fonts/LICENSE-instrument-serif.txt`) |
 | Space Mono font (The Space Mono Project Authors), via Fontsource | SIL Open Font License 1.1 (`client/fonts/LICENSE-space-mono.txt`) |
+| Playwright Test (Microsoft) | Apache-2.0 (see `source/node_modules/@playwright/test/LICENSE`) |
 | npm packages: express, better-sqlite3, bcryptjs, jsonwebtoken, cookie-parser, multer, sharp, helmet, express-rate-limit, dotenv, supertest | MIT / Apache-2.0 (see each package's licence in `node_modules`) |
 
 Icons (including the bookmark ribbon) are inline SVGs drawn for this project. No templates or UI libraries were used.

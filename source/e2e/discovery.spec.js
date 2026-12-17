@@ -1,5 +1,39 @@
 const { test, expect, capture, member, submitLogin } = require('./fixtures');
 
+for (const width of [360, 1366]) {
+  test('V26 · Responsive views without console errors at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 360 ? 780 : 900 });
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    const checkView = async (path, ready) => {
+      await page.goto(path);
+      await expect(page.locator(ready).first()).toBeVisible();
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(document.getAnimations()
+          .filter(a => a.effect.getTiming().iterations !== Infinity)
+          .map(a => a.finished.catch(() => {})));
+      });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
+      expect(errors, path).toEqual([]);
+      await capture(page, width + 'px ' + path);
+    };
+    await checkView('/login', '#a-username');
+    await checkView('/register', '#a-confirm');
+    await member(page);
+    await checkView('/', '.card');
+    await checkView('/recipes/3', '.recipe-title');
+    await checkView('/recipes/new', '#f-title');
+    await checkView('/collections', '.collection-tile');
+    await checkView('/collections/3', '.card');
+    await checkView('/account', '[data-profile]');
+    await page.request.post('/api/auth/logout');
+    await member(page, 'admin');
+    await checkView('/admin', '[data-tag-list] li');
+  });
+}
+
 for (const width of [1280, 390]) {
   test('V01 · Guests land on the recipe gallery at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -37,6 +71,69 @@ for (const width of [1280, 390]) {
     await capture(page, 'First viewport');
   });
 }
+
+test('V20 · Card tilt keeps the save ribbon steady and respects reduced motion', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('.card').first();
+  const title = card.locator('.card__title');
+  await title.hover({ position: { x: 15, y: 10 } });
+  await expect(card).toHaveCSS('transform', /matrix3d/);
+  await expect(card.locator('.card__reveal li').first()).toHaveCSS('opacity', '1');
+  await expect(page.locator('#main img')).toHaveCount(12);
+  await capture(page, 'Tilted recipe with ingredients');
+  await card.locator('.ribbon').hover();
+  await expect(card).toHaveCSS('transform', 'none');
+
+  await title.hover();
+  await expect(card).toHaveCSS('transform', /matrix3d/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(card).toHaveCSS('transform', 'none');
+  await card.hover({ position: { x: 60, y: 60 } });
+  await expect(card).toHaveCSS('transform', 'none');
+  await capture(page, 'Recipe with reduced motion');
+
+  await member(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/collections');
+  const tile = page.locator('.collection-tile').first();
+  await tile.hover({ position: { x: 50, y: 40 } });
+  await expect(tile).toHaveCSS('transform', /matrix3d/);
+  await capture(page, 'Collection tile tilt');
+});
+
+test('V21 · Sorting moves cards and removing a favorite closes the gap', async ({ page }) => {
+  await member(page);
+  await page.goto('/?view=favorites');
+  const cards = page.locator('.card');
+  await expect(cards).toHaveCount(3);
+  // Observe actual animations as they start so slow test runners can see them too.
+  await page.locator('[data-grid]').evaluate(grid => {
+    window.cardMotion = [];
+    new MutationObserver(() => {
+      for (const item of grid.children) {
+        for (const animation of item.getAnimations()) {
+          const start = animation.effect.getKeyframes()[0].transform;
+          window.cardMotion.push(start.startsWith('translate') ? 'move' : 'remove');
+        }
+      }
+    }).observe(grid, { childList: true, subtree: true, attributeFilter: ['inert'] });
+  });
+  await page.getByRole('radio', { name: 'A–Z' }).check();
+  await expect.poll(() => page.evaluate(() => window.cardMotion)).toContain('move');
+  const removed = await cards.first().getAttribute('data-recipe-id');
+  await page.locator('[data-grid]').evaluate(async grid => {
+    await Promise.all([...grid.children].flatMap(li => li.getAnimations().map(a => a.finished)));
+    window.cardMotion = [];
+  });
+  await cards.first().locator('.ribbon').click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator('[data-recipe-id="' + removed + '"]')).toHaveCount(0);
+  expect(await page.evaluate(() => window.cardMotion)).toEqual(expect.arrayContaining(['remove', 'move']));
+  await expect(page.locator('[data-result-line]')).toContainText('2 recipes');
+  await page.locator('[data-grid]').evaluate(grid =>
+    Promise.all([...grid.children].flatMap(li => li.getAnimations().map(a => a.finished))));
+  await capture(page, 'Favorites after removal');
+});
 
 test('V17 · Login opens without a screen-wide animation', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

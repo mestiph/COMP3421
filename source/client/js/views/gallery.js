@@ -4,9 +4,9 @@ import { api } from '../api.js';
 import { session, tagStore } from '../state.js';
 import { latestProgress } from '../journey.mjs';
 import { setQuery } from '../router.js';
-import { recipeCard, loadingCards, bindFavoriteToggles } from '../components/card.js';
+import { recipeCard, loadingCards, bindCardMotion, bindFavoriteToggles } from '../components/card.js';
 import { segmented, initSegmented } from '../components/segmented.js';
-import { clamp } from '../motion.js';
+import { clamp, flip, removeWithFlip } from '../motion.js';
 
 const SORTS = [
   { value: 'featured', label: 'Featured' }, { value: 'quickest', label: 'Quickest' },
@@ -80,6 +80,7 @@ export async function render({ main, query, signal }) {
     </section>`);
 
   const grid = $('[data-grid]', main);
+  const resetMotion = bindCardMotion(main, signal);
   const tagFilters = $('[data-tag-filters]', main);
   const tagsEl = $('[data-tags]', main);
   const tagScrollbar = $('[data-tag-scrollbar]', main);
@@ -253,8 +254,14 @@ export async function render({ main, query, signal }) {
       state.page = Math.min(append ? nextPage : pages, state.pages);
       savePages(state.page);
       const cards = html`${data.recipes.map(recipe => recipeCard(recipe))}`;
-      if (append) grid.insertAdjacentHTML('beforeend', cards.toString());
-      else paint(grid, data.recipes.length ? cards : emptyState());
+      resetMotion();
+      const draw = () => {
+        if (append) grid.insertAdjacentHTML('beforeend', cards.toString());
+        else paint(grid, data.recipes.length ? cards : emptyState());
+      };
+      // Keep first paint and Back immediate, including the shared photo landing.
+      if (grid.querySelector('[data-flip]')) flip(grid, draw);
+      else draw();
       resultLine.textContent = data.total ? describe() : '';
       renderMore();
     } catch (err) {
@@ -263,6 +270,7 @@ export async function render({ main, query, signal }) {
         paint(moreEl, html`<p role="alert">More recipes didn't load. ${err.message}</p>
           <button type="button" class="btn btn--secondary" data-load-more>Retry</button>`);
       } else {
+        resetMotion();
         paint(grid, html`<li class="empty"><h2>Recipes didn't load</h2><p>${err.message}</p>
           <button type="button" class="btn btn--secondary" data-retry="${pages}">Try again</button></li>`);
         resultLine.textContent = '';
@@ -360,10 +368,11 @@ export async function render({ main, query, signal }) {
   });
 
   // In the Favorites view, un-saving a recipe removes its card (and the rest reflow).
-  cleanups.push(bindFavoriteToggles(main, (_id, isFav, card) => {
+  cleanups.push(bindFavoriteToggles(main, async (_id, isFav, card) => {
     if (state.view === 'favorites' && !isFav && card && grid.contains(card)) {
+      const removed = await removeWithFlip(grid, card.closest('li'));
+      if (!removed || signal.aborted || state.view !== 'favorites') return;
       state.total -= 1;
-      card.closest('li').remove();
       if (!state.total) paint(grid, emptyState());
       resultLine.textContent = state.total ? describe() : '';
     }

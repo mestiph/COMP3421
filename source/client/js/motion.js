@@ -17,11 +17,11 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // Records where every [data-flip] child sits, runs `mutate` (which re-renders),
 // then animates each item from its old spot to its new one. New items fade up
 // in a short stagger. Keys (data-flip="r12") let re-created elements match.
-export function flip(container, mutate, { selector = '[data-flip]', duration = 520, stagger = 35 } = {}) {
+export function flip(container, mutate, { selector = '[data-flip]', duration = 300, stagger = 12 } = {}) {
+  if (reduceMotion()) return mutate();
   const first = new Map();
   for (const el of container.querySelectorAll(selector)) first.set(el.dataset.flip, el.getBoundingClientRect());
   mutate();
-  if (reduceMotion()) return;
   let entering = 0;
   for (const el of container.querySelectorAll(selector)) {
     const before = first.get(el.dataset.flip);
@@ -33,8 +33,8 @@ export function flip(container, mutate, { selector = '[data-flip]', duration = 5
       el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration, easing: EASE });
     } else {
       el.animate(
-        [{ opacity: 0, transform: 'translateY(28px) scale(0.98)' }, { opacity: 1, transform: 'none' }],
-        { duration: 560, delay: Math.min(entering++, 10) * stagger, easing: EASE, fill: 'backwards' },
+        [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 180, delay: Math.min(entering++, 6) * stagger, easing: EASE, fill: 'backwards' },
       );
     }
   }
@@ -42,11 +42,14 @@ export function flip(container, mutate, { selector = '[data-flip]', duration = 5
 
 // Fades an element out, removes it, and slides its siblings into the gap.
 export async function removeWithFlip(container, el) {
+  el.inert = true;
   if (!reduceMotion()) {
-    await el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.9)' }],
-      { duration: 240, easing: EASE, fill: 'forwards' }).finished.catch(() => {});
+    await el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.96)' }],
+      { duration: 200, easing: EASE, fill: 'forwards' }).finished.catch(() => {});
   }
+  if (!container.contains(el)) return false;
   flip(container, () => el.remove());
+  return true;
 }
 
 // ---- Error feedback -----------------------------------------------------------

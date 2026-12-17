@@ -1,7 +1,7 @@
 // Collections list (/collections) and a single collection (/collections/:id).
 import { $, html, render as paint, icons, btnIcon, plural, pad2, toast, openModal, confirmDialog, showFieldErrors, clearFieldErrors, setBusy } from '../dom.js';
 import { api } from '../api.js';
-import { recipeCard, loadingCards, bindFavoriteToggles } from '../components/card.js';
+import { recipeCard, loadingCards, bindCardMotion, bindFavoriteToggles } from '../components/card.js';
 import { removeWithFlip, splitWords, succeed } from '../motion.js';
 import { notFoundView } from './notFound.js';
 
@@ -67,7 +67,8 @@ const tile = (c, i) => html`<li data-flip="c${c.id}">
 
 const emptyBox = (title, text, action) => html`<li class="empty"><h2>${title}</h2><p>${text}</p>${action}</li>`;
 
-export async function renderList({ main, navigate }) {
+export async function renderList({ main, navigate, signal }) {
+  bindCardMotion(main, signal);
   paint(main, html`<div class="wrap page">
     <div class="page-head page-head--row">
       <div>
@@ -97,7 +98,8 @@ export async function renderList({ main, navigate }) {
   });
 }
 
-export async function renderDetail({ main, params, navigate }) {
+export async function renderDetail({ main, params, navigate, signal }) {
+  bindCardMotion(main, signal);
   let collection;
   try {
     ({ collection } = await api.collection(params.id));

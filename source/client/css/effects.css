@@ -50,21 +50,28 @@
 .nav-link:hover .roll__b { transform: none; }
 
 .card, .collection-tile {
-  transition: box-shadow .35s, border-color .3s;
+  transition: transform .3s var(--ease), box-shadow .3s, border-color .3s;
 }
-.card:hover, .collection-tile:hover { box-shadow: 0 30px 44px -26px rgba(14, 19, 34, .5); border-color: color-mix(in srgb, var(--navy) 30%, transparent); }
-.card__media > img, .mosaic img { transition: transform .9s var(--ease); }
-.card:hover .card__media > img, .collection-tile:hover .mosaic img { transform: scale(1.07); }
-.card__link { transition: background-size .45s var(--ease); }
+.card:hover, .collection-tile:hover {
+  transition-duration: .09s, .3s, .3s;
+  box-shadow: 0 30px 44px -26px rgba(14, 19, 34, .5);
+  border-color: color-mix(in srgb, var(--navy) 30%, transparent);
+}
+.card__media > img, .mosaic img { transition: transform .4s var(--ease); }
+.card:hover .card__media > img, .collection-tile:hover .mosaic img { transform: scale(1.04); }
+.card__link { transition: background-size .3s var(--ease); }
 .card:hover .card__link { background-size: 100% 2px; }
 
 /* Hover reveal: ingredients slide up over the photo */
-.card__reveal { transform: translateY(101%); transition: transform .5s var(--ease); }
-.card__reveal li { opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .4s var(--ease); }
+.card__reveal { transform: translateY(101%); transition: transform .3s var(--ease); }
+.card__reveal li { opacity: 0; transform: translateY(8px); transition: opacity .18s, transform .2s var(--ease); }
 .card:hover .card__reveal, .card:focus-within .card__reveal { transform: none; }
 .card:hover .card__reveal li, .card:focus-within .card__reveal li { opacity: 1; transform: none; }
 .card:hover .card__reveal li:nth-child(2) { transition-delay: .06s; }
 .card:hover .card__reveal li:nth-child(3) { transition-delay: .12s; }
+@media (prefers-reduced-motion: reduce) {
+  .card:hover .card__media > img, .collection-tile:hover .mosaic img { transform: none; }
+}
 
 /* Favorite ribbon drop */
 .ribbon svg { transition: transform .35s var(--ease); }

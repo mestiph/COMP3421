@@ -2,6 +2,32 @@
 
 Use the Node suite for API and local state checks, the Playwright suite for the visible journeys, and the manual checks below for exploratory review.
 
+## Two-person project evidence
+
+The COMP3421 assessment guide (v1.2, pp. 3–4 and 8) asks pairs to provide manual cases and automated evidence. Use the following four independent records for the CRUD demonstration. Each browser case creates a fresh record through the UI, checks the saved edit after reload and verifies deletion against the server.
+
+| Record | Create | Read | Update | Delete | Browser case |
+|---|---|---|---|---|---|
+| Recipe | New recipe | Recipe detail | Edit title | More → Delete recipe | V22 |
+| Collection | New collection | Private collection detail | Rename | Delete collection | V23 |
+| Tag | Admin → Add tag | Tag list | Rename | Delete tag | V24 |
+| Account | Register | Account → Profile | Save name | Security → Delete account | V25 |
+
+Favorites and collection membership have separate tests. Neither is counted as a fifth CRUD flow.
+
+| Other baseline | Evidence |
+|---|---|
+| 6+ functional views, responsive layout | V26 opens nine views at 360×780 and 1366×900. It checks horizontal overflow, uncaught exceptions and console errors on load, with a screenshot for each view. V11 covers keyboard navigation. |
+| 4+ data entities | Users, recipes, collections and tags each have their own table. The [data model](DATA-MODEL.md) includes four more tables for details, favorites and relationships. |
+| Server API, database, recommended roles | [Express endpoints](API.md), SQLite schema and seed in `source/database`, API tests for authorization, invalid input and ownership. V24 uses an administrator and V22–V23 use a regular member. |
+| Manual evidence | The manual table below records earlier runs. Repeat changed cases on the submission build and record actual outcomes, dates and testers. |
+
+### Reproducibility checks
+
+- The verification run passed 76 of 76 Node checks and 32 of 32 Playwright scenarios in Chrome. V26 found no horizontal page overflow, uncaught exceptions or console errors during the 18 view loads. These are automated observations. They do not certify every interaction or replace the team's manual review.
+- A temporary clean copy installed with `npm ci` and initialized with `npm run db:init`. The app served the homepage, returned 12 recipes and accepted the sample member login.
+- A separate disk-backed check created a recipe, bookmarked it and added it to a new collection through Express. A second Node process opened the same temporary SQLite file, signed in again and verified the ingredients, favorite and collection membership. This was a one-off check outside the in-memory suites.
+
 ## Visual acceptance suite
 
 Run these commands from `source` after `npm ci`. On Windows the suite uses a standard installation of Chrome when available. Otherwise install the Playwright browser with `npx playwright install chromium`.
@@ -9,7 +35,8 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | Command | What you can inspect |
 |---|---|
 | `npm run test:ui` | Choose a case by ID, run it and inspect each action and DOM snapshot. |
-| `npm run test:e2e` | Run all 24 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:e2e` | Run all 32 browser scenarios. Each starts with fresh seeded in-memory SQLite and a clean browser context. |
+| `npm run test:e2e -- crud.spec.js` | Replay the four complete CRUD flows. |
 | `npm run test:report` | Open the latest HTML report. Select a case and expand Attachments to see the named screenshots, including passing states. Failed cases also include a trace. |
 | `npm run test:e2e -- --headed -g "V03\|V05"` | Watch navigation and both scrollbar drags in Chrome. A filtered run replaces the report, so rerun the full suite afterward to restore all results. |
 
@@ -34,6 +61,13 @@ Run these commands from `source` after `npm ci`. On Windows the suite uses a sta
 | V17 | Open Log in from the gallery and verify that the form appears without a screen-wide animation | Login arrival |
 | V18 | Create a recipe on a phone, adding and removing individual ingredients and adding steps in order | Editor rows and saved recipe |
 | V19 | Edit a seeded recipe with ingredient groups | Existing groups and updated ingredient list |
+| V20 | Hover a recipe and a collection, move to the Save ribbon, and switch on reduced motion | Tilted cards, ingredient reveal and reduced-motion view |
+| V21 | Sort Favorites, remove a recipe and verify the remaining cards move into place | Favorites after removal |
+| V22 | Create, read, edit and delete a recipe as its author | Recipe after reload and the author's remaining recipes |
+| V23 | Create, open, rename and delete a private collection | Renamed collection and the remaining collection |
+| V24 | Add, find, rename and delete a tag as admin | Tag list after rename and deletion |
+| V25 | Register, read and edit the profile, then delete the account and reject another login | Saved profile and deletion prompt |
+| V26 | Check login, registration, gallery, detail, editor, collections, collection detail, account and admin at both widths | Nine screenshots per viewport |
 
 **Demo rehearsal.** Open V08 at each width in the interactive runner. Follow the same recipe from the guest gallery to the saved member view and through a reload while cooking. Use V05 in headed mode to inspect continuous pointer movement. Import V03's JSON attachment into Chrome DevTools Performance to inspect the actual navigation recording.
 
@@ -48,11 +82,11 @@ The suite includes 73 API checks and three client-state tests. The client tests 
 | File | What it covers |
 |---|---|
 | `tests/auth.test.js` (8) | `/me` for guests; register validation (all fields at once, password policy); duplicate username 409 (case-insensitive); bcrypt hash stored; httpOnly + SameSite cookie; generic 401 on bad login; logout; tampered cookie ignored |
-| `tests/recipes.test.js` (23) | Card shape; Featured / Quickest / A–Z sorts; invalid sort 400; search by title and ingredient; `%` and SQL-injection strings are harmless; tag filter; pagination; favorites/mine need login; detail + `canEdit`; 400/404 ids; create needs login; server-side validation; unknown tag ids; create with tags; **Sharp pipeline** (3000px JPEG → 1600px WebP + 640×480 thumb, served with `image/webp`); fake image bytes rejected; GIF and over-size rejected; author/admin-only update (403 for others); old photos deleted on replacement and overlapping edits; delete cascades; admin-only featuring; `featured=1` filter; card ingredient preview skips group headings |
-| `tests/favorites-collections.test.js` (8) | Favorites need login; idempotent add/remove with correct counts; newest-first list; 404 for missing recipe; full collection CRUD incl. add/remove recipes; unique names per user (409); other users' collections return 404; validation |
+| `tests/recipes.test.js` (25) | Card shape; Featured / Quickest / A–Z sorts; invalid sort 400; search by title and ingredient; `%` and SQL-injection strings are harmless; tag filter; pagination; favorites/mine need login; detail + `canEdit`; 400/404 ids; create needs login; server-side validation; unknown tag ids; create with tags; **Sharp pipeline** (3000px JPEG → 1600px WebP + 640×480 thumb, served with `image/webp`); fake image bytes rejected; GIF and over-size rejected; author/admin-only update (403 for others); old photos deleted on replacement and overlapping edits; delete cascades; admin-only featuring; `featured=1` filter; card ingredient preview skips group headings |
+| `tests/favorites-collections.test.js` (7) | Favorites need login; idempotent add/remove with correct counts; newest-first list; 404 for missing recipe; full collection CRUD incl. add/remove recipes; unique names per user (409); other users' collections return 404; validation |
 | `tests/security.test.js` (16) | The attack checklist in `docs/SECURITY.md`, one section per item: admin actions refused for guests and users; forged / unsigned / edited session cookies refused; the `.env.example` placeholder can never become the secret (production exits); `ADMIN_PASSWORD` replaces the sample admin password and production refuses it; other users' recipes 403 and collections 404; no secrets in any client file, HttpOnly cookie, no password data in answers; featured flag / author / counts / dates from the browser ignored; negative, zero, fractional, huge and non-numeric numbers 400; role at sign-up ignored (also via `__proto__`); usernames with `<` refused, other text stored as typed, CSP blocks inline scripts; 8 kinds of non-photos refused with nothing written; a 56-megapixel PNG bomb refused; a photo with hidden HTML re-encoded to a clean WebP; 15 path tricks for `.env` and server files; both `.gitignore` files; SQL injection in search, sort, tag, ids, log-in and names |
 | `tests/rate-limits.test.js` (7) | Limits switched on: account locks after 10 wrong passwords (even the right one waits); 30 log-ins per address; 10 sign-ups per address; 30 new items per account; 60 changes per account (other accounts unaffected); 10 password checks; 300 API requests per minute per address while pages still load |
-| `tests/admin-account-security.test.js` (11) | 401 vs 403 on admin routes; tag CRUD + duplicate + invalid characters; deleting a used tag; role change (immediate effect); self-role/self-delete blocked; user delete cascades; change display name/password (old password stops working); account delete needs password and cascades; last admin protected; cross-site POST blocked (403); malformed JSON 400; unknown API route 404 JSON; CSP + nosniff headers; SPA fallback; HTML input stored as text |
+| `tests/admin-account-security.test.js` (10) | 401 vs 403 on admin routes; tag CRUD + duplicate + invalid characters; deleting a used tag; role change (immediate effect); self-role/self-delete blocked; user delete cascades; change display name/password (old password stops working); account delete needs password and cascades; last admin protected; cross-site POST blocked (403); malformed JSON 400; unknown API route 404 JSON; CSP + nosniff headers; SPA fallback; HTML input stored as text |
 
 ### Local SQLite timing
 
@@ -70,9 +104,9 @@ The fixture used 10,012 in-memory recipes, one detail and tag per generated reci
 
 ## 2. Manual test cases
 
-Run against `npm start` with freshly seeded data (`npm run db:reset`). Browsers: Chrome (desktop
-1366×900 and a 360×780 mobile viewport). The **Result** column reflects the run on 27 Nov 2026.
-Re-run before submission and record your own results.
+Use a disposable seeded installation with `npm start`. Chrome targets are 1366×900 and 360×780.
+The original results are from 27 Nov 2026. An empty result or a recheck means manual verification is pending.
+Record actual outcomes separately from the automated results above.
 
 | # | Area | Steps | Expected | Result |
 |---|---|---|---|---|
@@ -81,7 +115,7 @@ Re-run before submission and record your own results.
 | M3 | Search, empty | Type `zzzz` | "No recipes match “zzzz”" with a **Clear search and filters** button | Pass |
 | M4 | Sort | Choose **Quickest** | Cards ordered 5 min → 45 min | Pass |
 | M5 | Tag filter | Tap **Vegetarian**, then **Quickest** | 10 recipes, all vegetarian, quickest first | Pass |
-| M6 | Guest favorite | Tap a ribbon while logged out | Toast "Log in to save favorites." with a Log in link; nothing saved | Pass |
+| M6 | Guest favorite | Tap a ribbon while logged out and sign in | Original results return with the recipe saved once | Recheck |
 | M7 | Register validation | Submit the register form empty | Each field shows its own message; focus moves to the first error | Pass |
 | M8 | Login | Log in as `alice` / `Password123` | Redirect to gallery; the gallery offers New recipe and the header shows Collections and the account menu | Pass |
 | M9 | Wrong password | Log in with a wrong password | "Username or password is incorrect."; password selected | Pass |
@@ -90,7 +124,7 @@ Re-run before submission and record your own results.
 | M12 | Create, save | Fill the form and press **Add recipe** | Redirect to the new recipe; photo upright (EXIF rotation applied); "Recipe added." | Pass |
 | M13 | Wrong file type | Choose a .gif or a >8 MB file | Inline error under Photo; nothing uploaded | Pass |
 | M14 | Recipe page | Tick ingredients, tap steps | Ingredients strike through; steps show ✓; keyboard Enter/Space also toggles steps | Pass |
-| M15 | Favorite | Press **Save** on a recipe page, reload | Button stays "Saved" (yellow) after reload | Pass |
+| M15 | Favorite | Press **Save recipe** on a recipe page, reload | Red button stays "Saved" after reload | Recheck |
 | M16 | Favorites view | Gallery → **Favorites**, un-ribbon a card | Card disappears; count updates; empty state when none are left | Pass |
 | M17 | Collections | **More → Add to collection** → type "Brunch" → **Create** | New collection ticked; toast confirms; appears under Collections | Pass |
 | M18 | Collection manage | Open a collection → Edit name → Remove a recipe → Delete | Each action updates immediately; recipes themselves remain | Pass |
@@ -112,9 +146,9 @@ Checked in Chrome at 1440×900, 390×844 with touch emulation, and with "Reduce 
 
 | # | Area | Steps | Expected | Result |
 |---|---|---|---|---|
-| E4 | Card | Hover a card | Ingredients slide up and the title underline appears | Recheck on the current build |
+| E4 | Card | Move the mouse across a card, then onto Save | Subtle tilt, ingredients and title underline. The card levels out at Save. No floating image or glare. | Recheck |
 | E5 | Tooltip | Hover a ribbon, then Tab to an icon button | Tooltip after a pause on hover, immediately on keyboard focus; Esc hides it | Pass |
-| E8 | Page transitions | (a) Open a recipe from a card, then "All recipes"; (b) click Collections in the header, then the browser's Back; (c) click New recipe; (d) log in | (a) photo flies card → header and back with rounded corners both ways, old page drops away, new page rises in; (b) red wave top right → bottom left, then bottom left → top right on Back; (c, d) new page grows in a circle from the button pressed; header stays put; no blank frame | Pass (30 Nov, frame by frame at 1x and 2x pixel density) |
+| E8 | Page transitions | Open a recipe and go Back. Visit Collections, New recipe and Log in. | Shared photo moves when visible at both ends. Other pages swap directly without a full-screen flash. | Recheck |
 | E9 | Dropdown | Open the account menu with the mouse and with ↓ / arrows / Esc | Animated open; focus moves through items; Esc returns focus to the button | Pass |
 | E10 | Drawer | Phone width: open the menu, swipe right / Esc / ✕ | Red drawer slides in, links stagger in, ≡ morphs to ✕; closes all three ways | Pass |
 | E11 | Modal | Add to collection (desktop and phone) | Scales in with blur; bottom sheet on phones; Esc and backdrop close with exit animation | Pass |

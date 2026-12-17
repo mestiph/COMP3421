@@ -15,7 +15,8 @@ async function capture(page, name) {
   await test.info().attach(name, { body: await page.screenshot(), contentType: 'image/png' });
 }
 async function member(page, username = 'bob') {
-  const result = await page.request.post('/api/auth/login', { data: { username, password: 'Password123' } });
+  const password = username === 'admin' ? 'Admin@2026' : 'Password123';
+  const result = await page.request.post('/api/auth/login', { data: { username, password } });
   expect(result.ok()).toBeTruthy();
 }
 async function submitLogin(page, password = 'Password123') {

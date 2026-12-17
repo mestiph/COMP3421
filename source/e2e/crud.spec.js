@@ -1,0 +1,112 @@
+const { test, expect, member, capture } = require('./fixtures');
+
+// Each flow owns its new record. Reload after editing and verify deletion
+// against the server so a temporary change to the DOM cannot pass the test.
+test('V22 · Recipe CRUD as the author', async ({ page }) => {
+  await member(page);
+  await page.goto('/recipes/new');
+  const title = page.getByLabel('Title', { exact: true });
+  await title.fill('Garden peas');
+  await page.getByLabel('Cook time (minutes)').fill('10');
+  await page.getByLabel('Servings').fill('2');
+  await page.getByRole('textbox', { name: 'Ingredient 1' }).fill('200 g peas');
+  await page.getByRole('textbox', { name: 'Step 1' }).fill('Steam the peas.');
+  await page.getByRole('button', { name: 'Add recipe', exact: true }).click();
+  await expect(page.locator('.recipe-title')).toHaveText('Garden peas');
+  const path = new URL(page.url()).pathname;
+  const more = page.locator('.recipe-actions > summary');
+  await more.click();
+  await page.getByRole('link', { name: 'Edit recipe' }).click();
+  await title.fill('Steamed garden peas');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page).toHaveURL(path);
+  await page.reload();
+  await expect(page.locator('.recipe-title')).toHaveText('Steamed garden peas');
+  await capture(page, 'Edited recipe after reload');
+  await more.click();
+  await page.locator('[data-delete]').click();
+  await page.locator('[data-confirm]').click();
+  await expect(page).toHaveURL('/?view=mine');
+  await expect(page.locator('.card').first()).toBeVisible();
+  await expect(page.locator('.card__link', { hasText: 'Steamed garden peas' })).toHaveCount(0);
+  expect((await page.request.get('/api' + path)).status()).toBe(404);
+  await capture(page, 'Your recipes after deletion');
+});
+
+test('V23 · Private collection CRUD', async ({ page }) => {
+  await member(page);
+  await page.goto('/collections');
+  await page.locator('[data-new]').click();
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('Picnic');
+  await page.getByRole('button', { name: 'Create collection' }).click();
+  const heading = page.locator('h1');
+  await expect(heading).toHaveText('Picnic');
+  const path = new URL(page.url()).pathname;
+  await page.locator('[data-edit]').click();
+  await name.fill('Sunday picnic');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(heading).toHaveText('Sunday picnic');
+  await page.reload();
+  await expect(heading).toHaveText('Sunday picnic');
+  await capture(page, 'Renamed collection after reload');
+  await page.locator('[data-delete]').click();
+  await page.locator('[data-confirm]').click();
+  await expect(page).toHaveURL('/collections');
+  await expect(page.locator('.collection-tile')).toHaveCount(1);
+  expect((await page.request.get('/api' + path)).status()).toBe(404);
+  await capture(page, 'Original collection survives deletion');
+});
+
+test('V24 · Tag CRUD as an administrator', async ({ page }) => {
+  await member(page, 'admin');
+  await page.goto('/admin');
+  await page.getByLabel('New tag name').fill('Picnic');
+  await page.getByRole('button', { name: 'Add tag' }).click();
+  const tag = name => page.locator('[data-tag-list] li').filter({ hasText: name });
+  await tag('Picnic').getByRole('button', { name: 'Rename' }).click();
+  await page.getByLabel('New name for Picnic').fill('Outdoor');
+  await page.locator('[data-rename-form] [type=submit]').click();
+  await expect(tag('Outdoor')).toBeVisible();
+  await page.reload();
+  await expect(tag('Outdoor')).toBeVisible();
+  await tag('Outdoor').scrollIntoViewIfNeeded();
+  await capture(page, 'Renamed tag after reload');
+  await tag('Outdoor').getByRole('button', { name: 'Delete' }).click();
+  await page.locator('[data-confirm]').click();
+  await expect(tag('Outdoor')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-tag-list] li')).toHaveCount(8);
+  await expect(tag('Outdoor')).toHaveCount(0);
+  await capture(page, 'Tag list after deletion');
+});
+
+test('V25 · Account CRUD from registration to password-confirmed deletion', async ({ page }) => {
+  await page.goto('/register');
+  const username = 'test_cook';
+  const password = 'TestPassword42';
+  await page.locator('#a-displayName').fill('Test Cook');
+  await page.locator('#a-username').fill(username);
+  await page.locator('#a-password').fill(password);
+  await page.locator('#a-confirm').fill(password);
+  await page.locator('[data-form] [type=submit]').click();
+  await expect(page).toHaveURL('/');
+  await page.goto('/account');
+  const name = page.getByLabel('Display name');
+  await expect(name).toHaveValue('Test Cook');
+  await name.fill('Weekend Cook');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.getByText('Name saved.')).toBeVisible();
+  await page.reload();
+  await expect(name).toHaveValue('Weekend Cook');
+  await capture(page, 'Updated profile after reload');
+  await page.getByRole('tab', { name: 'Security' }).click();
+  await page.locator('.accordion--danger summary').click();
+  await page.getByLabel('Confirm with your password').fill(password);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await capture(page, 'Account deletion confirmation');
+  await page.locator('[data-confirm]').click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('#site-nav a[href="/login"]')).toBeVisible();
+  expect((await page.request.post('/api/auth/login', { data: { username, password } })).status()).toBe(401);
+});

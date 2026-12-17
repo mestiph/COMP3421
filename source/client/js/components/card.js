@@ -1,10 +1,10 @@
-// Recipe card + index row markup, and the shared favorite (ribbon) behaviour.
+// Recipe cards, pointer feedback and shared favorite (ribbon) behaviour.
 import { html, ribbonSvg, formatMinutes, toast } from '../dom.js';
 import { api } from '../api.js';
 import { session } from '../state.js';
 import { rememberSave } from '../journey.mjs';
 import { navigate } from '../router.js';
-import { burst } from '../motion.js';
+import { burst, clamp } from '../motion.js';
 import { refreshTooltip } from './tooltip.js';
 import { recipeMedia } from './recipeMedia.js';
 
@@ -49,6 +49,49 @@ function favoriteRibbon(r) {
 
 export const loadingCards = (n = 6) =>
   html`${Array.from({ length: n }, () => html`<li><div class="skeleton skeleton--card"><span></span><span></span><span></span></div></li>`)}`;
+
+// Delegate to the view so newly filtered cards and appended pages work too.
+export function bindCardMotion(main, signal) {
+  const enabled = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  let active, frame, x, y;
+
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    active?.style.removeProperty('transform');
+    active = null;
+  }
+
+  function update() {
+    frame = 0;
+    if (!active?.isConnected) return reset();
+    // The grid cell stays level as the card tilts.
+    const box = active.parentElement.getBoundingClientRect();
+    const dx = clamp((x - box.left) / box.width, 0, 1) - .5;
+    const dy = clamp((y - box.top) / box.height, 0, 1) - .5;
+    active.style.transform = `rotateX(${-4 * dy}deg) rotateY(${5 * dx}deg)`;
+  }
+
+  main.addEventListener('pointermove', (event) => {
+    if (!enabled.matches || event.pointerType !== 'mouse' || event.buttons) return;
+    const card = event.target.closest('button, .card__actions') ? null : event.target.closest('.card, .collection-tile');
+    if (active !== card) reset();
+    if (!card) return;
+    active = card;
+    x = event.clientX;
+    y = event.clientY;
+    if (!frame) frame = requestAnimationFrame(update);
+  }, { signal });
+  for (const type of ['pointerleave', 'pointerdown', 'pointercancel']) {
+    main.addEventListener(type, reset, { signal });
+  }
+  for (const type of ['scroll', 'resize', 'blur', 'keydown']) {
+    window.addEventListener(type, reset, { signal });
+  }
+  enabled.addEventListener('change', reset, { signal });
+  signal.addEventListener('abort', reset, { once: true });
+  return reset;
+}
 
 // Toggles a favorite with an optimistic UI update. Returns the new state, or
 // null if nothing changed (guest, or the request failed and was rolled back).

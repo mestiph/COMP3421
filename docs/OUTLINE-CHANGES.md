@@ -6,8 +6,8 @@ the brief's two-person baseline or to tighten the design.
 
 | Outline | Built | Why |
 |---|---|---|
-| 4 entities (Users, Recipes, Recipe_Details, Favorites) | 6 entities in 8 tables: + **Tags** (with `recipe_tags`) and **Collections** (with `collection_recipes`) | Brief: pairs need **4+ data entities** and **4+ complete CRUD flows**. Recipes and Favorites alone give two. |
-| CRUD on recipes; favorites toggle | CRUD flows: **Recipes**, **Favorites**, **Collections** (+ add/remove recipes), **Tags** (admin), **Account** (profile, password, delete), **Users** (admin role/delete) | Same baseline requirement; collections fit the "bookmark manager" idea. |
+| 4 entities (Users, Recipes, Recipe_Details, Favorites) | Added tags and collections with their relationship tables, bringing the total to eight tables | The pair baseline is four or more entities. Users, recipes, tags and collections each have an independent lifecycle. |
+| CRUD on recipes and a favorites toggle | Four complete CRUD flows cover recipes, collections, admin-managed tags and user accounts. | Favorites and collection membership support those flows. See [V22–V25](TESTING.md) for evidence. |
 | No roles | **user / admin** roles. Admins manage tags and users and choose Featured recipes. | Brief: accounts & roles *recommended* for pairs. It also gives the outline's `is_featured` column a real owner. |
 | Search by title | Search by **title or ingredient** | Elaboration: "what can I make with eggs?" is the common kitchen question. |
 | Sorts: Featured, Quickest, A–Z | + **Newest** | Elaboration. |
@@ -17,7 +17,7 @@ the brief's two-person baseline or to tighten the design.
 | 5 MB upload limit (risk plan) | **8 MB** default, configurable with `MAX_UPLOAD_MB` | Raw phone photos are often 5–8 MB; Sharp shrinks them to ~100–300 KB anyway. |
 | `recipes.image_url` | `image_url` **+ `thumb_url`** | Cards load a small thumbnail; the recipe page loads the large image. |
 | Error codes 400/401/403/404/500 | + 409 Conflict, 413, 429 | Duplicates and rate limiting need their own codes. |
-| Testing (not in outline) | 47 automated API tests + manual test table | Brief: pairs need **manual + some automated tests**. |
+| Testing | Manual test table, 76 Node checks and 32 Playwright scenarios | Pairs need manual and automated evidence. |
 | Cloud deployment (stretch) | Config included (`render.yaml`, docs). Not deployed yet. | Optional +5 bonus; needs your own hosting account. |
 | "Minimalist, high-contrast cards" look | Red, navy and cream palette, with the recipe gallery on the home page | Give visitors immediate access to recipes and keep controls usable with touch, keyboard and reduced motion. |
 

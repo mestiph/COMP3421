@@ -11,7 +11,7 @@
 | Tool | Version | Used by | Purpose |
 |---|---|---|---|
 | Claude (Anthropic), via claude.ai | Claude Opus 5.5 | [member name(s)] | Generated the initial application from our project outline and the course brief: server, client, schema, seed data, tests and documentation drafts |
-| [any other tool, e.g. GitHub Copilot] | [version] | [name] | [purpose] |
+| OpenAI Codex | GPT-6 | [member name(s)] | Card interactions, browser tests, review against the assessment guide and updates to testing documentation |
 
 ## What was generated
 
@@ -20,7 +20,8 @@
 | Server (Express API, validation, auth, uploads) | `source/server/**` | Yes | [describe edits] |
 | Client (HTML, CSS, JavaScript views) | `source/client/**` (excluding `fonts/`) | Yes | [describe edits] |
 | Database | `source/database/schema.sql`, `seed.sql`, `init-db.js` | Yes, from our outline's data model | [describe edits] |
-| Automated tests | `source/tests/**` | Yes | [describe edits] |
+| Automated tests | `source/tests/**`, `source/e2e/**`, `source/playwright.config.js` | Yes. Codex added browser checks for card interactions, four CRUD flows and responsive layouts in V20–V26. | [describe edits] |
+| Recipe card interactions | `source/client/css/effects.css`, `source/client/js/components/card.js`, `source/client/js/motion.js`, `source/client/js/views/gallery.js`, `source/client/js/views/collections.js` | Codex restored mouse tilt, animated sorting and Favorites removal in the grid. | [describe edits] |
 | Docs | `README.md`, `docs/**` | Drafted by AI | [describe edits] |
 | Visual redesign + interaction layer | `source/client/css/**`, `source/client/js/motion.js`, `source/client/js/effects/**`, `source/client/js/components/**`, `source/client/js/views/**`, `docs/DESIGN.md` | Yes. Claude helped implement the visual redesign and interaction patterns | [describe edits] |
 | Interaction tuning after our review | `source/client/js/router.js`, `source/client/js/effects/pointer.js`, `source/client/js/views/**`, `source/client/css/**` | Yes, to our feedback: Back returns to the recipe list, blurred page transition, fewer and weaker magnetic buttons, hanging ribbons removed | [describe edits] |
@@ -31,8 +32,8 @@
 
 ## How we verified it
 
-- Ran `npm test` (72 tests, including the security checklist) and read each test to confirm it checks what its name says.
-- Walked through every manual test case in `docs/TESTING.md` on desktop and at 360 px width.
+- Codex ran `npm test` (76 passed) and `npm run test:e2e` (32 passed), inspected selected screenshots, checked setup in a clean copy and checked persistence across two Node processes. See `docs/TESTING.md`.
+- [Both members should record the manual cases they personally ran and any fixes made.]
 - Reviewed each route for authorisation (who may call it) and validation (what it accepts).
 - Checked that every SQL statement uses bound parameters (`?` / `@name`), never string concatenation of user input.
 - Checked the browser console for errors on every view.
